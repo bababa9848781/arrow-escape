@@ -1507,15 +1507,15 @@
 <div class="modal-backdrop" id="authModal">
   <div class="modal-sheet" style="max-width:350px;">
     <h2 class="modal-title" style="font-size:22px; margin-bottom:4px;">계정으로 시작하기</h2>
-    <p class="modal-sub" style="margin-bottom:12px;">게스트로 바로 하거나 연동할 방식을 골라 줘.</p>
+    <p class="modal-sub" id="authStatusText" style="margin-bottom:12px;">게스트로 바로 하거나 Google · 카카오로 연동해 줘.</p>
     <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
       <button type="button" class="ctrl-btn primary" id="loginGuestBtn" style="width:100%;">👤 게스트로 바로 시작</button>
-      <button type="button" class="ctrl-btn" id="loginGoogleBtn" style="width:100%;">G Google로 계속하기 (배포 후 연동)</button>
-      <button type="button" class="ctrl-btn" id="loginAppleBtn" style="width:100%;"> Apple로 계속하기 (배포 후 연동)</button>
-      <button type="button" class="ctrl-btn" id="loginKakaoBtn" style="width:100%; background:#FEE500; color:#191919; border-color:transparent;">카카오로 계속하기 (배포 후 연동)</button>
+      <button type="button" class="ctrl-btn" id="loginGoogleBtn" style="width:100%;">G Google로 계속하기</button>
+      <button type="button" class="ctrl-btn" id="loginKakaoBtn" style="width:100%; background:#FEE500; color:#191919; border-color:transparent;">💬 카카오로 계속하기</button>
+      <button type="button" class="ctrl-btn" id="logoutBtn" style="width:100%; display:none; color:#DC2626;">로그아웃</button>
     </div>
     <p style="font-size:11px; color:var(--ink-muted); margin:0; line-height:1.4;">
-      ※ 현재 미니앱 프로토타입에서는 게스트 플레이만 실제 저장돼요. Google · Apple · 카카오 OAuth는 외부 웹 배포(Supabase Auth) 연결 시 작동해요.
+      ※ Google · 카카오 로그인은 Supabase Auth에 각 OAuth 키를 연결한 뒤 실제로 작동해요.
     </p>
   </div>
 </div>
@@ -3784,18 +3784,84 @@
     howtoModal.classList.remove("open");
     if (!lsGet("arrow_login_type", "")) authModal.classList.add("open");
   });
+  function updateAuthUI() {
+    const type = lsGet("arrow_login_type", "");
+    const email = lsGet("arrow_user_email", "");
+    const statusEl = document.getElementById("authStatusText");
+    const logoutBtn = document.getElementById("logoutBtn");
+    if (statusEl) {
+      if (type === "google" || type === "kakao") {
+        statusEl.textContent = `${type === "google" ? "Google" : "카카오"} 연동됨${email ? ` (${email})` : ""}`;
+      } else if (type === "guest") {
+        statusEl.textContent = "게스트 모드 사용 중 · 언제든 Google/카카오로 연동 가능";
+      } else {
+        statusEl.textContent = "게스트로 바로 하거나 Google · 카카오로 연동해 줘.";
+      }
+    }
+    if (logoutBtn) logoutBtn.style.display = (type === "google" || type === "kakao") ? "block" : "none";
+  }
+  function startOAuthLogin(provider) {
+    if (!SUPA_URL || !SUPA_KEY) {
+      showToast("Supabase 설정(config.js)을 먼저 확인해 줘!");
+      return;
+    }
+    const redirectTo = window.location.origin + window.location.pathname;
+    const authUrl = `${SUPA_URL}/auth/v1/authorize?provider=${encodeURIComponent(provider)}&redirect_to=${encodeURIComponent(redirectTo)}`;
+    window.location.href = authUrl;
+  }
+  async function consumeOAuthCallback() {
+    const hash = window.location.hash || "";
+    if (!hash.includes("access_token=")) return;
+    const params = new URLSearchParams(hash.replace(/^#/, ""));
+    const token = params.get("access_token");
+    if (!token || !SUPA_URL || !SUPA_KEY) return;
+    try {
+      const res = await fetch(`${SUPA_URL}/auth/v1/user`, {
+        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) throw new Error("user fetch failed");
+      const user = await res.json();
+      const provider = (user.app_metadata && user.app_metadata.provider) || "google";
+      const meta = user.user_metadata || {};
+      const displayName = String(meta.full_name || meta.name || meta.preferred_username || (user.email ? user.email.split("@")[0] : "")).trim().slice(0, 12);
+      lsSet("arrow_login_type", provider);
+      lsSet("arrow_user_email", user.email || "");
+      lsSet("arrow_auth_token", token);
+      if (displayName) {
+        lsSet("arrow_nick", displayName);
+        if (typeof nickInput !== "undefined" && nickInput) nickInput.value = displayName;
+      }
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      updateAuthUI();
+      showToast(`🎉 ${provider === "kakao" ? "카카오" : "Google"} 로그인 완료!`);
+    } catch {
+      showToast("로그인 정보를 불러오지 못했어. 다시 시도해 줘!");
+    }
+  }
+  updateAuthUI();
+  consumeOAuthCallback();
+
   document.getElementById("loginGuestBtn").addEventListener("click", () => {
     lsSet("arrow_login_type", "guest");
     authModal.classList.remove("open");
+    updateAuthUI();
     showToast("게스트로 시작! 언제든 연동 가능");
   });
-  ["loginGoogleBtn", "loginAppleBtn", "loginKakaoBtn"].forEach(id => {
-    document.getElementById(id).addEventListener("click", () => {
-      showToast("외부 웹 배포(Supabase Auth) 연결 후 작동해!");
+  document.getElementById("loginGoogleBtn").addEventListener("click", () => startOAuthLogin("google"));
+  document.getElementById("loginKakaoBtn").addEventListener("click", () => startOAuthLogin("kakao"));
+  const logoutBtnEl = document.getElementById("logoutBtn");
+  if (logoutBtnEl) {
+    logoutBtnEl.addEventListener("click", () => {
+      lsSet("arrow_login_type", "guest");
+      lsSet("arrow_user_email", "");
+      lsSet("arrow_auth_token", "");
+      updateAuthUI();
+      showToast("로그아웃됐어!");
     });
-  });
+  }
   document.getElementById("openAuthFromSettings").addEventListener("click", () => {
     settingsModal.classList.remove("open");
+    updateAuthUI();
     authModal.classList.add("open");
   });
   document.getElementById("openHowtoFromSettings").addEventListener("click", () => {
