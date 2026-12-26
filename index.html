@@ -1,0 +1,3486 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>화살표 탈출</title>
+<style>
+  /*
+    Look concept (own-look.md):
+    Three possible objects this game could be:
+    1. A glossy tabletop wooden & porcelain puzzle board with colorful rounded enamel pins/tiles
+    2. A retro dark arcade CRT cabinet with glowing neon vectors
+    3. A crisp architectural blueprint sheet with ink drafting arrows
+
+    Chosen: #1 — Warm matte ceramic puzzle board resting on a soft studio desk mat.
+    Ground: #ECE8DF (light) / #14171D (dark). Board: #FAF7F2 (light) / #1E232C (dark).
+    Features: 8 languages, Settings modal, custom upbeat BGM (bgm.mp3),
+    time-danger pulsing red vignette, WR record banner, endless staircase timer,
+    and Top 10 leaderboard.
+  */
+
+  :root {
+    --bg: #ECE8DF;
+    --board-bg: #FAF7F2;
+    --board-border: #DDD7CB;
+    --slot-dot: #DCD6CA;
+    --ink: #22262E;
+    --ink-muted: #6E737D;
+    --surface-solid: #FFFFFF;
+    --surface-border: rgba(34, 38, 46, 0.09);
+    --accent: #E65C4F;
+    --accent-teal: #1D9A8C;
+    --gold: #E59B0B;
+    --heart: #E84D4D;
+    --heart-empty: #D5CFC4;
+    --shadow-board: 0 18px 40px -16px rgba(34, 38, 46, 0.16), 0 2px 6px rgba(34, 38, 46, 0.05);
+    --shadow-btn: 0 4px 12px rgba(34, 38, 46, 0.08);
+    --hint-glow: #F2B705;
+    --timer-track: #DFD9CE;
+    --timer-safe: #1D9A8C;
+    --timer-warn: #E59B0B;
+    --timer-danger: #E65C4F;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171D;
+      --board-bg: #1E232C;
+      --board-border: #2C3340;
+      --slot-dot: #2E3645;
+      --ink: #F2F4F8;
+      --ink-muted: #9AA2B2;
+      --surface-solid: #252B36;
+      --surface-border: rgba(255, 255, 255, 0.08);
+      --heart-empty: #3A4150;
+      --timer-track: #2E3543;
+      --shadow-board: 0 22px 48px -18px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+      --shadow-btn: 0 6px 14px rgba(0, 0, 0, 0.28);
+    }
+  }
+
+  /* 5 Unlockable Background Themes */
+  body[data-theme="mint"] {
+    --bg: #DFF2EC;
+    --board-bg: #F3FBF8;
+    --board-border: #B9E0D4;
+    --slot-dot: #BCE0D5;
+    --ink: #163631;
+    --ink-muted: #4D746D;
+    --surface-solid: #FFFFFF;
+    --surface-border: rgba(22, 54, 49, 0.1);
+    --timer-track: #C5E5DC;
+  }
+  body[data-theme="sunset"] {
+    --bg: #FBE4D8;
+    --board-bg: #FFF5EE;
+    --board-border: #F2C4AF;
+    --slot-dot: #F0C6B2;
+    --ink: #3B1F22;
+    --ink-muted: #7C5055;
+    --surface-solid: #FFFBF8;
+    --surface-border: rgba(59, 31, 34, 0.1);
+    --timer-track: #F2D2C3;
+  }
+  body[data-theme="neon"] {
+    --bg: #0D111A;
+    --board-bg: #151C2B;
+    --board-border: #2AD6B8;
+    --slot-dot: #26354E;
+    --ink: #EFFAF7;
+    --ink-muted: #8FA7BA;
+    --surface-solid: #1B2336;
+    --surface-border: rgba(42, 214, 184, 0.25);
+    --timer-track: #253047;
+    --heart-empty: #313D56;
+  }
+  body[data-theme="royal"] {
+    --bg: #12172B;
+    --board-bg: #1B223D;
+    --board-border: #D9B45A;
+    --slot-dot: #313B63;
+    --ink: #FDF6E3;
+    --ink-muted: #ABA697;
+    --surface-solid: #232C4E;
+    --surface-border: rgba(217, 180, 90, 0.28);
+    --timer-track: #2D365C;
+    --heart-empty: #3A4369;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  }
+
+  /* Time-danger full-screen pulsing red vignette */
+  .danger-vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 30;
+    opacity: 0;
+    box-shadow: inset 0 0 95px 18px rgba(230, 59, 46, 0.85);
+    transition: opacity 0.16s ease;
+  }
+
+  .danger-vignette.pulse {
+    animation: vignettePulse 0.55s ease-in-out infinite alternate;
+  }
+
+  @keyframes vignettePulse {
+    from { box-shadow: inset 0 0 70px 10px rgba(230, 59, 46, 0.55); }
+    to { box-shadow: inset 0 0 120px 26px rgba(230, 59, 46, 0.92); }
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 100%;
+    padding: max(10px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+    gap: 7px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* World Record Top Banner */
+  .wr-banner {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    background: var(--surface-solid);
+    border: 1px solid var(--surface-border);
+    box-shadow: var(--shadow-btn);
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+
+  .wr-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .wr-tag {
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--gold);
+    color: #22262E;
+    font-family: "Barlow Condensed", Pretendard, sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    flex-shrink: 0;
+  }
+
+  .wr-holder {
+    color: var(--ink-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wr-score {
+    font-family: "Barlow Condensed", Pretendard, sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+
+  .gem-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--board-bg);
+    border: 1px solid var(--surface-border);
+    font-family: "Barlow Condensed", Pretendard, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+
+  /* Shop styles */
+  .shop-section-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink-muted);
+    text-align: left;
+    margin: 12px 0 7px;
+  }
+  .theme-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+  .theme-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+    border-radius: 13px;
+    background: var(--board-bg);
+    border: 1.5px solid var(--surface-border);
+    text-align: left;
+  }
+  .theme-card.active { border-color: var(--accent-teal); }
+  .theme-swatch-row {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .theme-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+    border: 1px solid rgba(0,0,0,0.12);
+  }
+  .theme-name { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+  .shop-buy-btn {
+    height: 30px;
+    border-radius: 9px;
+    border: none;
+    background: var(--ink);
+    color: var(--board-bg);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .shop-buy-btn.equipped {
+    background: var(--accent-teal);
+    color: #fff;
+  }
+  .shop-item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: var(--board-bg);
+    border: 1px solid var(--surface-border);
+    margin-bottom: 6px;
+    text-align: left;
+  }
+  .shop-item-title { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+  .shop-item-sub { font-size: 11px; color: var(--ink-muted); }
+  .gem-pack-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .gem-pack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 6px;
+    border-radius: 13px;
+    background: var(--board-bg);
+    border: 1.5px solid var(--surface-border);
+    cursor: pointer;
+    position: relative;
+  }
+  .gem-pack.popular { border-color: var(--gold); }
+  .gem-pack-tag {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--gold);
+    color: #22262E;
+  }
+  .gem-pack-amt {
+    font-family: "Barlow Condensed", Pretendard, sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .gem-pack-price {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+
+  /* Header */
+  .topbar {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .title {
+    font-family: Jua, Pretendard, sans-serif;
+    font-size: 21px;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    border: 1px solid var(--surface-border);
+    background: var(--surface-solid);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: var(--shadow-btn);
+    transition: transform 0.12s ease;
+  }
+
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn svg {
+    width: 19px;
+    height: 19px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Mode switcher (3 tabs) */
+  .mode-bar {
+    width: 100%;
+    max-width: 520px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    background: var(--timer-track);
+    border-radius: 13px;
+    padding: 3px;
+    gap: 3px;
+  }
+
+  /* 1v1 Battle HUD */
+  .battle-hud {
+    width: 100%;
+    max-width: 520px;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    padding: 9px 12px;
+    border-radius: 14px;
+    background: var(--surface-solid);
+    border: 1px solid var(--surface-border);
+    box-shadow: var(--shadow-btn);
+  }
+  .battle-hud.show { display: flex; }
+  .battle-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+  .battle-diff-row {
+    display: flex;
+    gap: 4px;
+  }
+  .diff-chip {
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--surface-border);
+    background: var(--board-bg);
+    color: var(--ink-muted);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .diff-chip.active {
+    background: var(--ink);
+    color: var(--board-bg);
+    border-color: transparent;
+  }
+  .vs-bars {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+  }
+  .vs-side { display: flex; flex-direction: column; gap: 3px; }
+  .vs-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .vs-track {
+    width: 100%;
+    height: 9px;
+    border-radius: 999px;
+    background: var(--timer-track);
+    overflow: hidden;
+  }
+  .vs-fill-me { height: 100%; width: 0%; background: var(--accent-teal); border-radius: 999px; transition: width 0.16s ease; }
+  .vs-fill-foe { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width 0.25s ease; }
+  .vs-tag {
+    font-family: "Barlow Condensed", sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--gold);
+  }
+
+  /* Chapter tabs in Stage Picker */
+  .chap-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .chap-tab {
+    height: 30px;
+    border-radius: 9px;
+    border: 1px solid var(--surface-border);
+    background: var(--board-bg);
+    color: var(--ink-muted);
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .chap-tab.active {
+    background: var(--ink);
+    color: var(--board-bg);
+    border-color: transparent;
+  }
+
+  .mode-tab {
+    height: 34px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: Pretendard, sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease;
+  }
+
+  .mode-tab.active {
+    background: var(--surface-solid);
+    color: var(--ink);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  }
+
+  /* Score & Timer strip */
+  .hud-card {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .score-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 2px;
+  }
+
+  .score-block {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .score-val {
+    font-family: "Barlow Condensed", Pretendard, sans-serif;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ink);
+    display: inline-block;
+    transition: transform 0.16s cubic-bezier(.34, 1.56, .64, 1), color 0.18s ease, text-shadow 0.18s ease;
+  }
+
+  .score-val.pop {
+    transform: scale(1.3);
+    color: var(--gold);
+    text-shadow: 0 0 16px rgba(242, 183, 5, 0.55);
+  }
+
+  .score-val.big-pop {
+    transform: scale(1.42);
+    color: var(--accent-teal);
+    text-shadow: 0 0 22px rgba(29, 154, 140, 0.65);
+  }
+
+  .best-pill {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold);
+    transition: transform 0.2s cubic-bezier(.34, 1.56, .64, 1);
+  }
+  .best-pill.crown {
+    transform: scale(1.16);
+  }
+
+  .floor-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--surface-solid);
+    border: 1px solid var(--surface-border);
+    font-family: "Barlow Condensed", Pretendard, sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: var(--shadow-btn);
+  }
+
+  .timer-wrap {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--timer-track);
+    overflow: hidden;
+  }
+
+  .timer-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    background: var(--timer-safe);
+    transition: width 0.08s linear, background-color 0.2s ease;
+  }
+
+  .timer-wrap.danger .timer-fill {
+    animation: barFlash 0.35s ease-in-out infinite alternate;
+  }
+
+  @keyframes barFlash {
+    from { filter: brightness(1); }
+    to { filter: brightness(1.38); }
+  }
+
+  .status-row {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px;
+    min-height: 22px;
+  }
+
+  .hearts {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .heart {
+    width: 19px;
+    height: 19px;
+    transition: transform 0.22s cubic-bezier(.34, 1.56, .64, 1), fill 0.2s ease;
+    fill: var(--heart);
+  }
+
+  .heart.lost {
+    fill: var(--heart-empty);
+    transform: scale(0.8);
+  }
+
+  .combo-badge {
+    font-family: Jua, Pretendard, sans-serif;
+    font-size: 14px;
+    color: var(--accent-teal);
+    opacity: 0;
+    transform: translateY(3px) scale(0.92);
+    transition: opacity 0.18s ease, transform 0.18s cubic-bezier(.34, 1.56, .64, 1);
+    white-space: nowrap;
+  }
+
+  .combo-badge.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  .remain-pill {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+
+  /* Board */
+  .board-wrap {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .board-card {
+    position: relative;
+    width: min(100%, 440px);
+    aspect-ratio: 1 / 1;
+    max-height: 100%;
+    background: var(--board-bg);
+    border: 2.5px solid var(--board-border);
+    border-radius: 26px;
+    box-shadow: var(--shadow-board);
+    overflow: hidden;
+    touch-action: manipulation;
+    transition: border-color 0.2s ease;
+  }
+
+  .board-card.danger-border {
+    border-color: var(--timer-danger);
+    box-shadow: 0 0 24px rgba(230, 92, 79, 0.35), var(--shadow-board);
+  }
+  .board-card.fever-border {
+    border-color: #F2B705;
+    box-shadow: 0 0 28px rgba(242, 183, 5, 0.55), var(--shadow-board);
+  }
+  .fever-banner {
+    display: none;
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 4px 14px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #F2B705, #FF7A18);
+    color: #22262E;
+    font-family: "Barlow Condensed", Jua, sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    z-index: 12;
+    pointer-events: none;
+    box-shadow: 0 6px 16px rgba(242, 183, 5, 0.45);
+    animation: feverBounce 0.35s ease-in-out infinite alternate;
+  }
+  .fever-banner.show { display: inline-flex; }
+  @keyframes feverBounce {
+    from { transform: translateX(-50%) scale(1); }
+    to { transform: translateX(-50%) scale(1.08); }
+  }
+  .mission-bar-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--timer-track);
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .mission-bar-fill {
+    height: 100%;
+    background: var(--accent-teal);
+    border-radius: 999px;
+    transition: width 0.2s ease;
+  }
+  .checkin-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .checkin-day {
+    padding: 6px 2px;
+    border-radius: 10px;
+    background: var(--board-bg);
+    border: 1.5px solid var(--surface-border);
+    font-size: 10.5px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .checkin-day.done {
+    background: rgba(29, 154, 140, 0.16);
+    border-color: var(--accent-teal);
+    color: var(--accent-teal);
+  }
+  .checkin-day.today {
+    border-color: var(--gold);
+  }
+
+  @media (min-width: 680px) {
+    .board-card { width: min(100%, 465px); }
+  }
+
+  svg#board {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+
+  .arrow-group {
+    cursor: pointer;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .arrow-group.hint-pulse .arrow-body-stroke,
+  .arrow-group.hint-pulse .arrow-head-fill {
+    filter: drop-shadow(0 0 8px var(--hint-glow));
+    animation: hintPulse 0.85s ease-in-out infinite alternate;
+  }
+
+  @keyframes hintPulse {
+    from { opacity: 0.72; }
+    to { opacity: 1; }
+  }
+
+  @keyframes boardShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    45% { transform: translateX(6px); }
+    70% { transform: translateX(-4px); }
+    88% { transform: translateX(3px); }
+  }
+
+  .board-card.shake { animation: boardShake 0.28s ease; }
+
+  /* Controls */
+  .controls {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .ctrl-btn {
+    flex: 1;
+    height: 48px;
+    border-radius: 15px;
+    border: 1px solid var(--surface-border);
+    background: var(--surface-solid);
+    color: var(--ink);
+    font-family: Pretendard, sans-serif;
+    font-size: 14.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    box-shadow: var(--shadow-btn);
+    transition: transform 0.12s ease, opacity 0.15s ease;
+    text-decoration: none;
+  }
+
+  .ctrl-btn:active { transform: scale(0.95); }
+  .ctrl-btn:disabled { opacity: 0.45; cursor: default; }
+  .ctrl-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .ctrl-btn.primary {
+    background: var(--ink);
+    color: var(--board-bg);
+    border-color: transparent;
+  }
+
+  .toast {
+    position: fixed;
+    top: max(68px, calc(env(safe-area-inset-top) + 56px));
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    padding: 8px 15px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--board-bg);
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.2s ease;
+    z-index: 40;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 18, 24, 0.5);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal-sheet {
+    width: 100%;
+    max-width: 360px;
+    background: var(--surface-solid);
+    border: 1px solid var(--surface-border);
+    border-radius: 26px;
+    padding: 22px 20px 18px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+    animation: modalPop 0.22s cubic-bezier(.34, 1.56, .64, 1);
+    max-height: 86vh;
+    overflow-y: auto;
+  }
+  @keyframes modalPop {
+    from { opacity: 0; transform: scale(0.9) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-title {
+    font-family: Jua, Pretendard, sans-serif;
+    font-size: 25px;
+    margin: 0 0 6px;
+  }
+  .modal-sub {
+    font-size: 13.5px;
+    color: var(--ink-muted);
+    margin: 0 0 14px;
+    line-height: 1.45;
+  }
+
+  /* Settings controls */
+  .setting-group {
+    text-align: left;
+    margin-bottom: 14px;
+  }
+  .setting-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    margin-bottom: 7px;
+    display: block;
+  }
+  .lang-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .lang-btn {
+    height: 36px;
+    border-radius: 10px;
+    border: 1.5px solid var(--surface-border);
+    background: var(--board-bg);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .lang-btn.active {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--board-bg);
+  }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: var(--board-bg);
+    margin-bottom: 7px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .switch-btn {
+    min-width: 56px;
+    height: 30px;
+    border-radius: 999px;
+    border: none;
+    background: var(--timer-track);
+    color: var(--ink-muted);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .switch-btn.on {
+    background: var(--accent-teal);
+    color: #fff;
+  }
+  .vol-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px 10px;
+  }
+  .vol-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent-teal);
+  }
+
+  .battle-note-box {
+    background: var(--board-bg);
+    border: 1px dashed var(--board-border);
+    border-radius: 14px;
+    padding: 12px;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    line-height: 1.45;
+    text-align: left;
+    margin-bottom: 12px;
+  }
+
+  /* Game Over & Leaderboard */
+  .big-score {
+    font-family: "Barlow Condensed", Pretendard, sans-serif;
+    font-size: 46px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ink);
+    margin: 6px 0;
+  }
+  .new-best-tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #F2B705;
+    color: #22262E;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+  .nick-row {
+    display: flex;
+    gap: 8px;
+    margin: 10px 0 14px;
+  }
+  .nick-input {
+    flex: 1;
+    height: 44px;
+    border-radius: 12px;
+    border: 1.5px solid var(--surface-border);
+    background: var(--board-bg);
+    color: var(--ink);
+    padding: 0 12px;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: Pretendard, sans-serif;
+    outline: none;
+  }
+  .nick-input:focus { border-color: var(--ink); }
+
+  .rank-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 10px 0 14px;
+    text-align: left;
+  }
+  .rank-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: var(--board-bg);
+    font-size: 14px;
+    font-weight: 600;
+    gap: 8px;
+  }
+  .rank-item.top1 { border: 1.5px solid var(--gold); }
+  .rank-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .rank-pos {
+    font-family: "Barlow Condensed", Pretendard, sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    width: 24px;
+    text-align: center;
+    color: var(--ink-muted);
+  }
+  .rank-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rank-meta { display: flex; align-items: baseline; gap: 6px; flex-shrink: 0; }
+  .rank-floor { font-size: 11px; color: var(--ink-muted); }
+  .rank-score {
+    font-family: "Barlow Condensed", Pretendard, sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+  }
+
+  .modal-actions { display: flex; gap: 8px; }
+  .stars-row { display: flex; justify-content: center; gap: 10px; margin-bottom: 10px; }
+  .star-svg { width: 34px; height: 34px; fill: var(--heart-empty); }
+  .star-svg.on { fill: #F2B705; }
+  .stage-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .stage-tile {
+    height: 52px;
+    border-radius: 13px;
+    border: 1.5px solid var(--surface-border);
+    background: var(--board-bg);
+    color: var(--ink);
+    font-family: "Barlow Condensed", Pretendard, sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    line-height: 1.05;
+  }
+  .stage-tile.current { border-color: var(--ink); background: var(--ink); color: var(--board-bg); }
+  .stage-tile-stars { font-size: 10px; letter-spacing: 1px; color: #F2B705; min-height: 12px; }
+  .rank-note { font-size: 12px; color: var(--ink-muted); margin: -4px 0 10px; line-height: 1.4; }
+
+  /* Chat & Emoji modal */
+  .chat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-height: 210px;
+    overflow-y: auto;
+    padding: 8px;
+    border-radius: 14px;
+    background: var(--board-bg);
+    margin: 8px 0 10px;
+    text-align: left;
+  }
+  .chat-msg {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 7px 10px;
+    border-radius: 11px;
+    background: var(--surface-solid);
+    border: 1px solid var(--surface-border);
+    font-size: 13.5px;
+    line-height: 1.35;
+  }
+  .chat-msg-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+  .chat-msg-body {
+    word-break: break-word;
+    color: var(--ink);
+  }
+  .chat-msg-body.emoji-only {
+    font-size: 24px;
+    line-height: 1.15;
+  }
+  .emoji-strip {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .emoji-btn {
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--surface-border);
+    background: var(--board-bg);
+    font-size: 18px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    padding: 0;
+  }
+  .emoji-btn:active { transform: scale(0.88); }
+</style>
+</head>
+<body>
+
+<div class="danger-vignette" id="dangerVignette"></div>
+<audio id="bgmAudio" src="bgm.mp3" loop preload="auto"></audio>
+
+<div class="app">
+  <!-- World Record / Top Score Banner -->
+  <div class="wr-banner" id="wrBanner" role="button" aria-label="순위표 열기">
+    <div class="wr-left">
+      <span class="wr-tag" id="wrTag">WR</span>
+      <span class="wr-holder" id="wrHolder">—</span>
+    </div>
+    <span class="wr-score" id="wrScore">0</span>
+    <span class="gem-pill" id="gemPill">💎 120</span>
+  </div>
+
+  <header class="topbar">
+    <h1 class="title" id="appTitle">화살표 탈출</h1>
+    <div class="top-actions">
+      <button type="button" class="icon-btn" id="dailyBtn" aria-label="Daily">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="questBtn" aria-label="Quests">
+        <svg viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="shopBtn" aria-label="Shop">
+        <svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="chatBtn" aria-label="Chat">
+        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="rankBtn" aria-label="Ranking">
+        <svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="settingsBtn" aria-label="Settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09c-.658.003-1.25.396-1.51 1z"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="restartTopBtn" aria-label="Restart">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="mode-bar" role="tablist">
+    <button type="button" class="mode-tab active" id="modeEndlessBtn">무한 랭킹</button>
+    <button type="button" class="mode-tab" id="modeStageBtn">스테이지</button>
+    <button type="button" class="mode-tab" id="modeBattleBtn">⚔️ 1v1 대결</button>
+  </div>
+
+  <!-- 1v1 Battle HUD -->
+  <div class="battle-hud" id="battleHud">
+    <div class="battle-top">
+      <span id="battleNoteShort">연습용 AI 대전 (글로벌 매칭은 외부 서버)</span>
+      <div class="battle-diff-row">
+        <button type="button" class="diff-chip active" data-diff="easy">초급</button>
+        <button type="button" class="diff-chip" data-diff="normal">중급</button>
+        <button type="button" class="diff-chip" data-diff="hard">고수</button>
+      </div>
+    </div>
+    <div class="vs-bars">
+      <div class="vs-side">
+        <div class="vs-label"><span id="vsMeName">나</span><span id="vsMePct">0%</span></div>
+        <div class="vs-track"><div class="vs-fill-me" id="vsFillMe"></div></div>
+      </div>
+      <span class="vs-tag">VS</span>
+      <div class="vs-side">
+        <div class="vs-label"><span id="vsFoeName">AI 라이벌</span><span id="vsFoePct">0%</span></div>
+        <div class="vs-track"><div class="vs-fill-foe" id="vsFillFoe"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-card">
+    <div class="score-row">
+      <div class="score-block" id="scoreBlock">
+        <span class="score-val" id="scoreVal">0</span>
+        <span class="best-pill" id="bestPill">BEST 0</span>
+      </div>
+      <button type="button" class="floor-badge" id="floorBadge">1F</button>
+    </div>
+    <div class="timer-wrap" id="timerWrap">
+      <div class="timer-fill" id="timerFill"></div>
+    </div>
+  </div>
+
+  <div class="status-row">
+    <div class="hearts" id="heartsWrap"></div>
+    <div class="combo-badge" id="comboBadge">COMBO ×2</div>
+    <div class="remain-pill" id="remainPill">남은 0</div>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board-card" id="boardCard">
+      <div class="fever-banner" id="feverBanner">🔥 FEVER ×2 · TIME FREEZE</div>
+      <svg id="board" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button type="button" class="ctrl-btn" id="hintBtn">
+      <svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+      <span id="hintLabel">힌트 3</span>
+    </button>
+    <button type="button" class="ctrl-btn primary" id="restartBtn">다시 시작</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Settings Modal -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal-sheet">
+    <h2 class="modal-title" id="settingsTitle">설정</h2>
+
+    <div class="setting-group">
+      <span class="setting-label" id="langLabel">언어 / Language</span>
+      <div class="lang-grid" id="langGrid"></div>
+    </div>
+
+    <div class="setting-group">
+      <span class="setting-label" id="audioLabel">사운드 &amp; 진동</span>
+      <div class="toggle-row">
+        <span id="bgmRowLabel">배경음악 (BGM)</span>
+        <button type="button" class="switch-btn on" id="bgmToggleBtn">ON</button>
+      </div>
+      <div class="vol-row">
+        <span style="font-size:12px; color:var(--ink-muted);" id="volLabel">볼륨</span>
+        <input type="range" id="bgmVolRange" min="0" max="100" value="45">
+      </div>
+      <div class="toggle-row">
+        <span id="sfxRowLabel">효과음 (SFX)</span>
+        <button type="button" class="switch-btn on" id="sfxToggleBtn">ON</button>
+      </div>
+      <div class="toggle-row">
+        <span id="vibRowLabel">진동</span>
+        <button type="button" class="switch-btn on" id="vibToggleBtn">ON</button>
+      </div>
+    </div>
+
+    <div class="battle-note-box" id="battleNoteBox">
+      실시간 전세계 1대1 배틀 &amp; 글로벌 서버 WR 랭킹은 외부 웹 배포(실시간 서버 연결)가 필요해요. 이 미니앱 안에서 바로 준비해 드릴 수 있어요.
+    </div>
+
+    <div class="modal-actions">
+      <a class="ctrl-btn" href="prompt:화살표 탈출 실시간 1대1 배틀이랑 전세계 서버 배포 버전도 설계해 줘!" id="askBattleLink">1v1 준비</a>
+      <button type="button" class="ctrl-btn primary" id="closeSettingsBtn">닫기</button>
+    </div>
+    <button type="button" class="ctrl-btn" id="reopenTermsBtn" style="width:100%; height:36px; margin-top:8px; font-size:12.5px; color:var(--ink-muted);">이용약관 · 안내 다시 보기</button>
+    <button type="button" class="ctrl-btn" id="openHowtoFromSettings" style="width:100%; height:36px; margin-top:6px; font-size:12.5px; color:var(--ink-muted);">게임 룰 · 주의사항 다시 보기</button>
+    <button type="button" class="ctrl-btn" id="openAuthFromSettings" style="width:100%; height:36px; margin-top:6px; font-size:12.5px; color:var(--ink-muted);">계정 / 로그인 방식 보기</button>
+  </div>
+</div>
+
+<!-- Account / Sign-in Modal (Honest OAuth preview + Guest start) -->
+<div class="modal-backdrop" id="authModal">
+  <div class="modal-sheet" style="max-width:350px;">
+    <h2 class="modal-title" style="font-size:22px; margin-bottom:4px;">계정으로 시작하기</h2>
+    <p class="modal-sub" style="margin-bottom:12px;">게스트로 바로 하거나 연동할 방식을 골라 줘.</p>
+    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+      <button type="button" class="ctrl-btn primary" id="loginGuestBtn" style="width:100%;">👤 게스트로 바로 시작</button>
+      <button type="button" class="ctrl-btn" id="loginGoogleBtn" style="width:100%;">G Google로 계속하기 (배포 후 연동)</button>
+      <button type="button" class="ctrl-btn" id="loginAppleBtn" style="width:100%;"> Apple로 계속하기 (배포 후 연동)</button>
+      <button type="button" class="ctrl-btn" id="loginKakaoBtn" style="width:100%; background:#FEE500; color:#191919; border-color:transparent;">카카오로 계속하기 (배포 후 연동)</button>
+    </div>
+    <p style="font-size:11px; color:var(--ink-muted); margin:0; line-height:1.4;">
+      ※ 현재 미니앱 프로토타입에서는 게스트 플레이만 실제 저장돼요. Google · Apple · 카카오 OAuth는 외부 웹 배포(Supabase Auth) 연결 시 작동해요.
+    </p>
+  </div>
+</div>
+
+<!-- Beginner How-to-Play & Caution Modal -->
+<div class="modal-backdrop" id="howtoModal">
+  <div class="modal-sheet" style="text-align:left; max-width:360px;">
+    <h2 class="modal-title" style="font-size:22px; text-align:center; margin-bottom:4px;">📖 게임 방법 &amp; 주의사항</h2>
+    <p class="modal-sub" style="text-align:center; margin-bottom:12px;">딱 10초만 보면 바로 고수!</p>
+    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+      <div class="shop-item-row" style="margin:0;">
+        <div>
+          <div class="shop-item-title">1. 앞이 뚫린 화살표를 탭!</div>
+          <div class="shop-item-sub">화살촉 방향으로 장애물이 없으면 보드 밖으로 탈출해요.</div>
+        </div>
+      </div>
+      <div class="shop-item-row" style="margin:0; border-color:rgba(230,92,79,0.45);">
+        <div>
+          <div class="shop-item-title">2. 주의! 막힌 화살표 탭 금지</div>
+          <div class="shop-item-sub">하트 1개가 깎이고, 무한 모드에서는 시간 감소 + 콤보 초기화!</div>
+        </div>
+      </div>
+      <div class="shop-item-row" style="margin:0;">
+        <div>
+          <div class="shop-item-title">3. 연속 탈출 = 콤보 폭발</div>
+          <div class="shop-item-sub">안 틀리고 연속 탈출하면 최대 5배 점수! 층 돌파 시 +5💎 지급.</div>
+        </div>
+      </div>
+      <div class="shop-item-row" style="margin:0;">
+        <div>
+          <div class="shop-item-title">4. 힌트 · 부활 · 건전한 채팅</div>
+          <div class="shop-item-sub">막히면 아래 💡힌트 버튼, 게임 오버 시 20💎로 이어하기! 채팅은 욕설/도배 금지.</div>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="ctrl-btn primary" id="closeHowtoBtn" style="width:100%;">알겠어, 시작하자!</button>
+  </div>
+</div>
+
+<!-- First-run Consent / Terms Modal -->
+<div class="modal-backdrop" id="termsModal">
+  <div class="modal-sheet" style="text-align:left;">
+    <h2 class="modal-title" style="font-size:22px; text-align:center; margin-bottom:4px;" id="termsTitle">이용 안내 및 동의</h2>
+    <p class="modal-sub" style="text-align:center; margin-bottom:12px;" id="termsSub">게임을 시작하기 전에 아래 내용을 확인해 줘.</p>
+    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+      <label class="toggle-row" style="margin:0; cursor:pointer;">
+        <span style="font-size:13px;" id="termsAllLabel">전체 동의</span>
+        <input type="checkbox" id="chkAll" style="width:19px; height:19px; accent-color:var(--accent-teal);">
+      </label>
+      <label class="toggle-row" style="margin:0; cursor:pointer; background:transparent; border:1px solid var(--surface-border);">
+        <span style="font-size:12.5px; line-height:1.35;" id="termsReq1">[필수] 서비스 이용약관 및 건전한 채팅 규칙 동의</span>
+        <input type="checkbox" id="chkReq1" style="width:18px; height:18px; accent-color:var(--accent-teal); flex-shrink:0;">
+      </label>
+      <label class="toggle-row" style="margin:0; cursor:pointer; background:transparent; border:1px solid var(--surface-border);">
+        <span style="font-size:12.5px; line-height:1.35;" id="termsReq2">[필수] 닉네임·점수·채팅의 저장 안내 동의 (기기 저장 / 글로벌 모드 시 서버 공개 저장)</span>
+        <input type="checkbox" id="chkReq2" style="width:18px; height:18px; accent-color:var(--accent-teal); flex-shrink:0;">
+      </label>
+      <div style="font-size:11.5px; color:var(--ink-muted); line-height:1.4; padding:0 4px;" id="termsFoot">
+        ※ 실명·연락처 등 민감한 개인정보는 입력하지 마세요. 글로벌 모드(config.js 설정 시)에서는 닉네임·점수·채팅이 서버에 저장되어 모든 이용자에게 공개돼요.
+      </div>
+    </div>
+    <button type="button" class="ctrl-btn primary" id="acceptTermsBtn" style="width:100%;" disabled>동의하고 시작하기</button>
+  </div>
+</div>
+
+<!-- Endless Game Over modal -->
+<div class="modal-backdrop" id="gameOverModal">
+  <div class="modal-sheet">
+    <h2 class="modal-title" id="goTitle">게임 오버</h2>
+    <div class="big-score" id="goScore">0</div>
+    <div id="goNewBestWrap"></div>
+    <p class="modal-sub" id="goSub"></p>
+    <div class="nick-row">
+      <input type="text" class="nick-input" id="nickInput" maxlength="12" placeholder="money">
+      <button type="button" class="ctrl-btn" id="saveRankBtn" style="flex:0 0 84px; height:44px;">등록</button>
+    </div>
+    <div class="modal-actions" style="margin-bottom:8px;">
+      <button type="button" class="ctrl-btn" id="reviveBtn" style="background:linear-gradient(135deg,#1D9A8C,#24B3A2); color:#fff; border:none;">❤️ 이어하기 (20💎)</button>
+      <button type="button" class="ctrl-btn" id="shareCardBtn" style="flex:0 0 116px;">📤 공유 카드</button>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="ctrl-btn" id="goOpenRankBtn">순위표</button>
+      <button type="button" class="ctrl-btn primary" id="goRetryBtn">재도전</button>
+    </div>
+  </div>
+</div>
+
+<!-- Check-in & Daily Missions Modal -->
+<div class="modal-backdrop" id="questModal">
+  <div class="modal-sheet" style="max-width:380px;">
+    <h2 class="modal-title" style="font-size:22px; margin-bottom:6px;">🎁 출석 &amp; 일일 미션</h2>
+    <div class="shop-section-title" style="margin-top:4px;">7일 연속 출석 체크</div>
+    <div class="checkin-grid" id="checkinGrid"></div>
+    <button type="button" class="ctrl-btn primary" id="claimCheckinBtn" style="width:100%; height:40px; margin-bottom:10px;">오늘 출석 보석 받기</button>
+    <div class="shop-section-title">오늘의 미션</div>
+    <div id="missionList"></div>
+    <button type="button" class="ctrl-btn" id="closeQuestModal" style="width:100%; margin-top:8px;">닫기</button>
+  </div>
+</div>
+
+<!-- Shop Modal -->
+<div class="modal-backdrop" id="shopModal">
+  <div class="modal-sheet" style="max-width:380px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+      <h2 class="modal-title" style="font-size:22px; margin:0;">🛒 상점</h2>
+      <span class="gem-pill" id="shopGemCount">💎 120</span>
+    </div>
+
+    <div class="shop-section-title">🎨 배경 테마</div>
+    <div class="theme-grid" id="themeGrid"></div>
+
+    <div class="shop-section-title">⚡ 아이템</div>
+    <div class="shop-item-row">
+      <div>
+        <div class="shop-item-title">💡 힌트 +3 팩</div>
+        <div class="shop-item-sub">현재 판에 바로 힌트 3개 충전</div>
+      </div>
+      <button type="button" class="shop-buy-btn" id="buyHintPackBtn" style="padding:0 12px;">15💎</button>
+    </div>
+    <div class="shop-item-row">
+      <div>
+        <div class="shop-item-title">❤️ 하트 +1 회복</div>
+        <div class="shop-item-sub">잃은 하트 1개 즉시 복구</div>
+      </div>
+      <button type="button" class="shop-buy-btn" id="buyHeartBtn" style="padding:0 12px;">12💎</button>
+    </div>
+
+    <div class="shop-section-title">💎 보석 충전 (테스트 UI)</div>
+    <div class="gem-pack-grid">
+      <button type="button" class="gem-pack" data-gems="100">
+        <span class="gem-pack-amt">100💎</span>
+        <span class="gem-pack-price">₩1,200</span>
+      </button>
+      <button type="button" class="gem-pack popular" data-gems="550">
+        <span class="gem-pack-tag">인기 +10%</span>
+        <span class="gem-pack-amt">550💎</span>
+        <span class="gem-pack-price">₩5,500</span>
+      </button>
+      <button type="button" class="gem-pack" data-gems="1200">
+        <span class="gem-pack-tag">최고 +20%</span>
+        <span class="gem-pack-amt">1,200💎</span>
+        <span class="gem-pack-price">₩11,000</span>
+      </button>
+    </div>
+    <p style="font-size:11px; color:var(--ink-muted); margin:8px 0 12px; line-height:1.4;">
+      ※ 실제 결제는 일어나지 않는 테스트 충전 미리보기예요. 출시 시 앱스토어/플레이스토어 인앱결제로 연동돼요.
+    </p>
+
+    <button type="button" class="ctrl-btn primary" id="closeShopModal" style="width:100%;">닫기</button>
+  </div>
+</div>
+
+<!-- Stage clear/fail modal -->
+<div class="modal-backdrop" id="resultModal">
+  <div class="modal-sheet">
+    <div class="stars-row" id="resultStars"></div>
+    <h2 class="modal-title" id="resultTitle">클리어!</h2>
+    <p class="modal-sub" id="resultSub"></p>
+    <div class="modal-actions">
+      <button type="button" class="ctrl-btn" id="modalRetryBtn">다시 하기</button>
+      <button type="button" class="ctrl-btn primary" id="modalNextBtn">다음 판</button>
+    </div>
+  </div>
+</div>
+
+<!-- Leaderboard modal -->
+<div class="modal-backdrop" id="rankModal">
+  <div class="modal-sheet">
+    <h2 class="modal-title" style="font-size:23px; margin-bottom:8px;" id="rankTitle">🏆 TOP 10 순위표</h2>
+    <p class="rank-note" id="rankNote"></p>
+    <div class="rank-list" id="rankList"></div>
+    <button type="button" class="ctrl-btn primary" id="closeRankModal" style="width:100%;">닫기</button>
+  </div>
+</div>
+
+<!-- Stage picker modal (50 stages / 5 chapters) -->
+<div class="modal-backdrop" id="stageModal">
+  <div class="modal-sheet" style="max-width:370px;">
+    <h2 class="modal-title" style="font-size:23px; margin-bottom:10px;" id="stageModalTitle">스테이지 선택 (50)</h2>
+    <div class="chap-tabs" id="chapTabs"></div>
+    <div class="stage-grid" id="stageGrid" style="grid-template-columns: repeat(5, 1fr);"></div>
+    <button type="button" class="ctrl-btn" id="closeStageModal" style="width:100%;">닫기</button>
+  </div>
+</div>
+
+<!-- Chat & Emoji modal -->
+<div class="modal-backdrop" id="chatModal">
+  <div class="modal-sheet">
+    <h2 class="modal-title" style="font-size:22px; margin-bottom:4px;" id="chatTitle">💬 채팅 &amp; 이모티콘</h2>
+    <p class="rank-note" id="chatNote" style="margin-bottom:6px;"></p>
+    <div class="chat-list" id="chatList"></div>
+    <div class="emoji-strip" id="emojiStrip"></div>
+    <div class="nick-row" style="margin:0 0 10px;">
+      <input type="text" class="nick-input" id="chatInput" maxlength="80" placeholder="메시지 입력">
+      <button type="button" class="ctrl-btn primary" id="chatSendBtn" style="flex:0 0 68px; height:44px;">전송</button>
+    </div>
+    <button type="button" class="ctrl-btn" id="closeChatModal" style="width:100%;">닫기</button>
+  </div>
+</div>
+
+<!-- 글로벌 서버 설정 (Supabase URL / anon key). 비어 있으면 로컬 모드로 동작합니다. -->
+<script src="config.js"></script>
+<script>
+(() => {
+  // === 8 Languages i18n ===
+  const LANG_META = [
+    { code: "ko", label: "한국어" },
+    { code: "en", label: "EN" },
+    { code: "es", label: "ES" },
+    { code: "ja", label: "日本語" },
+    { code: "zh", label: "中文" },
+    { code: "fr", label: "FR" },
+    { code: "de", label: "DE" },
+    { code: "pt", label: "PT" }
+  ];
+
+  const I18N = {
+    ko: {
+      title: "화살표 탈출", endless: "무한 랭킹", stage: "스테이지",
+      remain: "남은 {n}개", hint: "힌트 {n}", restart: "다시 시작",
+      blocked: "막혔어! 시간 감소", blockedStage: "앞이 막혔어!",
+      floorClear: "{f}F 돌파! +{b}", hintToast: "반짝이는 화살표부터!",
+      timeOut: "시간 초과!", noHearts: "하트 소진!",
+      newBest: "NEW BEST 기록 갱신!", goSub: "도달 {f}F · 최대 콤보 ×{c}",
+      register: "등록", done: "완료!", saved: "순위표에 등록했어!",
+      rank: "순위표", retry: "재도전", close: "닫기", next: "다음 판",
+      stageClear: "STAGE {s} 클리어!", stagePerfect: "완벽해! 한 번도 안 부딪혔어",
+      stageGood: "깔끔하게 다 탈출시켰어!", failTitle: "아깝다!",
+      failSub: "기회 다 썼어. 바로 다시 도전해 볼래?",
+      rankTitle: "🏆 TOP 10 순위표",
+      rankNote: "config.js에 Supabase 주소와 anon 키를 넣으면 전 세계 TOP 10이 실시간으로 연결돼요. 비어 있거나 연결이 안 되면 이 기기의 로컬 기록만 보여요.",
+      rankEmpty: "아직 기록이 없어! 첫 1위 찍어 봐!",
+      stageTitle: "스테이지 선택", wrEmpty: "첫 신기록 도전!",
+      settings: "설정", langLabel: "언어 / Language", audioLabel: "사운드 & 진동",
+      bgmLabel: "배경음악 (BGM)", volLabel: "볼륨", sfxLabel: "효과음 (SFX)", vibLabel: "진동",
+      battleNote: "실시간 전세계 1대1 배틀과 글로벌 WR 서버 랭킹은 외부 웹 배포가 필요해요. 원하면 바로 설계해 줄 수 있어요!",
+      askBattle: "1v1 준비",
+      chatTitle: "💬 채팅 & 이모티콘",
+      chatNote: "config.js에 Supabase를 설정하면 전 세계 채팅이 실시간으로 오가요. 설정 전이거나 연결이 안 되면 이 기기의 로컬 채팅만 보여요.",
+      chatEmpty: "첫 인사나 이모티콘을 날려 봐!",
+      chatPlaceholder: "메시지 입력...",
+      send: "전송",
+      modeOn: "🌐 지금 글로벌 서버에 연결됨.",
+      modeErr: "⚠️ 서버 연결 실패 — 이 기기의 로컬 기록/채팅으로 표시 중.",
+      savedGlobal: "🌐 글로벌 순위표에 등록됐어!",
+      savedLocalOnly: "📱 서버 연결이 안 돼 이 기기에만 저장했어."
+    },
+    en: {
+      title: "Arrow Escape", endless: "Endless Rank", stage: "Stages",
+      remain: "{n} left", hint: "Hint {n}", restart: "Restart",
+      blocked: "Blocked! -Time", blockedStage: "Path blocked!",
+      floorClear: "{f}F Clear! +{b}", hintToast: "Try the glowing arrow!",
+      timeOut: "Time Up!", noHearts: "Out of Hearts!",
+      newBest: "NEW BEST RECORD!", goSub: "Floor {f}F · Max Combo ×{c}",
+      register: "Save", done: "Saved!", saved: "Added to leaderboard!",
+      rank: "Ranks", retry: "Retry", close: "Close", next: "Next",
+      stageClear: "STAGE {s} CLEAR!", stagePerfect: "Flawless! Zero hits!",
+      stageGood: "All arrows escaped!", failTitle: "So close!",
+      failSub: "No hearts left. Try again?",
+      rankTitle: "🏆 TOP 10 Leaderboard",
+      rankNote: "Add your Supabase URL and anon key to config.js to connect the real worldwide TOP 10. If left blank or the connection fails, only this device's local records are shown.",
+      rankEmpty: "No records yet. Claim #1!",
+      stageTitle: "Select Stage", wrEmpty: "Set the 1st record!",
+      settings: "Settings", langLabel: "Language", audioLabel: "Audio & Haptics",
+      bgmLabel: "Music (BGM)", volLabel: "Volume", sfxLabel: "SFX", vibLabel: "Vibration",
+      battleNote: "Real-time global 1v1 battle & worldwide WR server require external web hosting. Ask me to build the deployment kit!",
+      askBattle: "1v1 Setup",
+      chatTitle: "💬 Chat & Emoji",
+      chatNote: "Set up Supabase in config.js for live worldwide chat. Without setup, or if the connection fails, only local chat on this device is shown.",
+      chatEmpty: "Send the first message or emoji!",
+      chatPlaceholder: "Type a message...",
+      send: "Send",
+      modeOn: "🌐 Connected to the global server.",
+      modeErr: "⚠️ Server connection failed — showing this device's local records/chat.",
+      savedGlobal: "🌐 Added to the global leaderboard!",
+      savedLocalOnly: "📱 Server unreachable — saved on this device only."
+    },
+    es: {
+      title: "Escape Flecha", endless: "Infinito", stage: "Niveles",
+      remain: "Quedan {n}", hint: "Pista {n}", restart: "Reiniciar",
+      blocked: "¡Bloqueada! -Tiempo", blockedStage: "¡Camino bloqueado!",
+      floorClear: "¡{f}F listo! +{b}", hintToast: "¡Prueba la que brilla!",
+      timeOut: "¡Tiempo!", noHearts: "¡Sin vidas!",
+      newBest: "¡NUEVO RÉCORD!", goSub: "Piso {f}F · Combo máx ×{c}",
+      register: "Guardar", done: "¡Listo!", saved: "¡Guardado en el ranking!",
+      rank: "Ranking", retry: "Reintentar", close: "Cerrar", next: "Siguiente",
+      stageClear: "¡NIVEL {s} SUPERADO!", stagePerfect: "¡Perfecto! Sin fallos",
+      stageGood: "¡Todas escaparon!", failTitle: "¡Casi!",
+      failSub: "Sin corazones. ¿Otra vez?",
+      rankTitle: "🏆 TOP 10 Ranking",
+      rankNote: "Añade la URL y la anon key de Supabase en config.js para conectar el TOP 10 mundial en tiempo real. Si está vacío o falla la conexión, solo se muestran los récords locales de este dispositivo.",
+      rankEmpty: "¡Sin récords aún. Sé el #1!",
+      stageTitle: "Elegir nivel", wrEmpty: "¡Sé el primero!",
+      settings: "Ajustes", langLabel: "Idioma", audioLabel: "Audio y vibración",
+      bgmLabel: "Música (BGM)", volLabel: "Volumen", sfxLabel: "Efectos", vibLabel: "Vibración",
+      battleNote: "El duelo 1v1 global en tiempo real requiere un servidor web externo.",
+      askBattle: "Plan 1v1",
+      chatTitle: "💬 Chat y emojis",
+      chatNote: "Configura Supabase en config.js para el chat global en vivo. Si no está configurado o falla la conexión, solo se muestra el chat local de este dispositivo.",
+      chatEmpty: "¡Envía el primer saludo o emoji!",
+      chatPlaceholder: "Escribe un mensaje...",
+      send: "Enviar",
+      modeOn: "🌐 Conectado al servidor global.",
+      modeErr: "⚠️ Fallo de conexión — mostrando registros/chat locales.",
+      savedGlobal: "🌐 ¡Añadido al ranking global!",
+      savedLocalOnly: "📱 Sin conexión — guardado solo en este dispositivo."
+    },
+    ja: {
+      title: "矢印エスケープ", endless: "無限ランク", stage: "ステージ",
+      remain: "残り {n}", hint: "ヒント {n}", restart: "リスタート",
+      blocked: "ブロック! 時間減", blockedStage: "前が塞がってる!",
+      floorClear: "{f}F 突破! +{b}", hintToast: "光る矢印から!",
+      timeOut: "タイムアップ!", noHearts: "ライフ切れ!",
+      newBest: "自己ベスト更新!", goSub: "到達 {f}F · 最大コンボ ×{c}",
+      register: "登録", done: "完了!", saved: "ランキングに登録!",
+      rank: "順位表", retry: "もう一回", close: "閉じる", next: "次へ",
+      stageClear: "STAGE {s} クリア!", stagePerfect: "パーフェクト! ミスゼロ",
+      stageGood: "全部脱出できた!", failTitle: "おしい!",
+      failSub: "ライフがなくなった。再挑戦する?",
+      rankTitle: "🏆 TOP 10 順位表",
+      rankNote: "config.js に Supabase の URL と anon キーを入れると、世界の TOP 10 がリアルタイムでつながります。空欄または接続失敗時は、この端末のローカル記録のみ表示します。",
+      rankEmpty: "まだ記録なし。1位を取ろう!",
+      stageTitle: "ステージ選択", wrEmpty: "最初の新記録!",
+      settings: "設定", langLabel: "言語 / Language", audioLabel: "サウンド・振動",
+      bgmLabel: "BGM", volLabel: "音量", sfxLabel: "効果音", vibLabel: "振動",
+      battleNote: "世界中の1v1リアルタイム対戦とグローバルWRは外部サーバー公開が必要です。",
+      askBattle: "1v1準備",
+      chatTitle: "💬 チャット & 絵文字",
+      chatNote: "config.js で Supabase を設定すると世界のチャットがリアルタイムで届きます。未設定または接続失敗時は、この端末のローカルチャットのみ表示します。",
+      chatEmpty: "最初のあいさつか絵文字を送ってみて!",
+      chatPlaceholder: "メッセージを入力...",
+      send: "送信",
+      modeOn: "🌐 グローバルサーバーに接続中。",
+      modeErr: "⚠️ 接続失敗 — この端末のローカル記録/チャットを表示中。",
+      savedGlobal: "🌐 グローバル順位表に登録!",
+      savedLocalOnly: "📱 接続できないため、この端末にのみ保存しました。"
+    },
+    zh: {
+      title: "箭头逃脱", endless: "无限排行", stage: "关卡",
+      remain: "剩余 {n}", hint: "提示 {n}", restart: "重开",
+      blocked: "被挡住！扣时间", blockedStage: "前方受阻！",
+      floorClear: "{f}F 通关！+{b}", hintToast: "先点发光的箭头！",
+      timeOut: "时间到！", noHearts: "生命耗尽！",
+      newBest: "刷新最高分！", goSub: "到达 {f}F · 最高连击 ×{c}",
+      register: "登记", done: "已保存", saved: "已加入排行榜！",
+      rank: "排行榜", retry: "再来一局", close: "关闭", next: "下一关",
+      stageClear: "第 {s} 关通关！", stagePerfect: "完美无失误！",
+      stageGood: "全部箭头已逃脱！", failTitle: "差一点！",
+      failSub: "生命用完了，再挑战一次？",
+      rankTitle: "🏆 TOP 10 排行榜",
+      rankNote: "在 config.js 中填入 Supabase 网址和 anon 密钥后，即可实时连接全球 TOP 10。留空或连接失败时，仅显示本设备的本地记录。",
+      rankEmpty: "暂无记录，抢下第一！",
+      stageTitle: "选择关卡", wrEmpty: "等待首个纪录",
+      settings: "设置", langLabel: "语言 / Language", audioLabel: "声音与震动",
+      bgmLabel: "背景音乐", volLabel: "音量", sfxLabel: "音效", vibLabel: "震动",
+      battleNote: "全球实时1v1对战与全球WR排行榜需要部署外部服务器。",
+      askBattle: "1v1准备",
+      chatTitle: "💬 聊天 & 表情",
+      chatNote: "在 config.js 中配置 Supabase 后即可实时收发全球聊天。未配置或连接失败时，仅显示本设备的本地聊天。",
+      chatEmpty: "发出第一句问候或表情吧！",
+      chatPlaceholder: "输入消息...",
+      send: "发送",
+      modeOn: "🌐 已连接全球服务器。",
+      modeErr: "⚠️ 连接失败 — 正在显示本设备的本地记录/聊天。",
+      savedGlobal: "🌐 已登入全球排行榜！",
+      savedLocalOnly: "📱 服务器连接失败，已仅保存到本设备。"
+    },
+    fr: {
+      title: "Flèches Escape", endless: "Infini", stage: "Niveaux",
+      remain: "{n} rest.", hint: "Indice {n}", restart: "Rejouer",
+      blocked: "Bloquée ! -Temps", blockedStage: "Voie bloquée !",
+      floorClear: "{f}F réussi ! +{b}", hintToast: "Essayez celle qui brille !",
+      timeOut: "Temps écoulé !", noHearts: "Plus de cœurs !",
+      newBest: "NOUVEAU RECORD !", goSub: "Étage {f}F · Combo max ×{c}",
+      register: "Noter", done: "OK !", saved: "Ajouté au classement !",
+      rank: "Classement", retry: "Réessayer", close: "Fermer", next: "Suivant",
+      stageClear: "NIVEAU {s} RÉUSSI !", stagePerfect: "Parfait ! Aucune erreur",
+      stageGood: "Toutes échappées !", failTitle: "Dommage !",
+      failSub: "Plus de cœurs. On recommence ?",
+      rankTitle: "🏆 TOP 10 Classement",
+      rankNote: "Ajoutez l'URL et la clé anon Supabase dans config.js pour connecter le TOP 10 mondial en temps réel. Si le champ est vide ou la connexion échoue, seuls les records locaux de cet appareil s'affichent.",
+      rankEmpty: "Aucun score encore. Prenez la 1re place !",
+      stageTitle: "Choisir le niveau", wrEmpty: "Premier record !",
+      settings: "Réglages", langLabel: "Langue", audioLabel: "Audio & vibrations",
+      bgmLabel: "Musique (BGM)", volLabel: "Volume", sfxLabel: "Effets", vibLabel: "Vibration",
+      battleNote: "Le mode 1v1 mondial en temps réel nécessite un hébergement serveur externe.",
+      askBattle: "Plan 1v1",
+      chatTitle: "💬 Chat & emojis",
+      chatNote: "Configurez Supabase dans config.js pour le chat mondial en direct. Sinon, ou en cas d'échec, seul le chat local de cet appareil s'affiche.",
+      chatEmpty: "Envoie le premier message ou emoji !",
+      chatPlaceholder: "Écris un message...",
+      send: "Envoyer",
+      modeOn: "🌐 Connecté au serveur mondial.",
+      modeErr: "⚠️ Échec de connexion — affichage des records/chat locaux.",
+      savedGlobal: "🌐 Ajouté au classement mondial !",
+      savedLocalOnly: "📱 Serveur injoignable — enregistré sur cet appareil uniquement."
+    },
+    de: {
+      title: "Pfeil-Flucht", endless: "Endlos", stage: "Level",
+      remain: "Noch {n}", hint: "Tipp {n}", restart: "Neustart",
+      blocked: "Blockiert! -Zeit", blockedStage: "Weg blockiert!",
+      floorClear: "{f}F geschafft! +{b}", hintToast: "Leuchtenden Pfeil antippen!",
+      timeOut: "Zeit um!", noHearts: "Keine Herzen!",
+      newBest: "NEUER REKORD!", goSub: "Etage {f}F · Max Kombo ×{c}",
+      register: "Speichern", done: "Fertig!", saved: "In Rangliste gespeichert!",
+      rank: "Rangliste", retry: "Nochmal", close: "Schließen", next: "Weiter",
+      stageClear: "LEVEL {s} KLAR!", stagePerfect: "Perfekt! Kein Fehler",
+      stageGood: "Alle entkommen!", failTitle: "Knapp!",
+      failSub: "Keine Herzen mehr. Nochmal?",
+      rankTitle: "🏆 TOP 10 Rangliste",
+      rankNote: "Trage URL und anon-Key von Supabase in config.js ein, um die weltweite TOP 10 live zu verbinden. Bei leerem Feld oder Verbindungsfehler werden nur lokale Rekorde dieses Geräts gezeigt.",
+      rankEmpty: "Noch kein Rekord. Hol Platz 1!",
+      stageTitle: "Level wählen", wrEmpty: "Erster Rekord!",
+      settings: "Einstellungen", langLabel: "Sprache", audioLabel: "Audio & Haptik",
+      bgmLabel: "Musik (BGM)", volLabel: "Lautstärke", sfxLabel: "Effekte", vibLabel: "Vibration",
+      battleNote: "Echtzeit-1v1 weltweit & globaler WR erfordern ein externes Server-Hosting.",
+      askBattle: "1v1 Plan",
+      chatTitle: "💬 Chat & Emoji",
+      chatNote: "Mit Supabase in config.js erscheint der weltweite Chat live. Ohne Konfiguration oder bei Fehler wird nur der lokale Chat dieses Geräts gezeigt.",
+      chatEmpty: "Schick die erste Nachricht oder ein Emoji!",
+      chatPlaceholder: "Nachricht schreiben...",
+      send: "Senden",
+      modeOn: "🌐 Mit dem globalen Server verbunden.",
+      modeErr: "⚠️ Verbindung fehlgeschlagen — lokale Rekorde/Chat werden angezeigt.",
+      savedGlobal: "🌐 Zur globalen Rangliste hinzugefügt!",
+      savedLocalOnly: "📱 Server nicht erreichbar — nur auf diesem Gerät gespeichert."
+    },
+    pt: {
+      title: "Fuga de Setas", endless: "Infinito", stage: "Fases",
+      remain: "Restam {n}", hint: "Dica {n}", restart: "Reiniciar",
+      blocked: "Bloqueada! -Tempo", blockedStage: "Caminho bloqueado!",
+      floorClear: "{f}F ok! +{b}", hintToast: "Tente a seta brilhante!",
+      timeOut: "Tempo esgotado!", noHearts: "Sem vidas!",
+      newBest: "NOVO RECORDE!", goSub: "Andar {f}F · Combo máx ×{c}",
+      register: "Salvar", done: "Salvo!", saved: "Adicionado ao ranking!",
+      rank: "Ranking", retry: "Tentar", close: "Fechar", next: "Próxima",
+      stageClear: "FASE {s} CONCLUÍDA!", stagePerfect: "Perfeito! Sem erros",
+      stageGood: "Todas escaparam!", failTitle: "Quase!",
+      failSub: "Acabaram as vidas. De novo?",
+      rankTitle: "🏆 TOP 10 Ranking",
+      rankNote: "Adicione a URL e a anon key do Supabase em config.js para conectar o TOP 10 mundial em tempo real. Vazio ou com falha de conexão, só aparecem os recordes locais deste aparelho.",
+      rankEmpty: "Sem recordes ainda. Seja #1!",
+      stageTitle: "Escolher fase", wrEmpty: "Seja o primeiro!",
+      settings: "Ajustes", langLabel: "Idioma", audioLabel: "Áudio e vibração",
+      bgmLabel: "Música (BGM)", volLabel: "Volume", sfxLabel: "Efeitos", vibLabel: "Vibração",
+      battleNote: "O 1v1 global em tempo real requer hospedagem em servidor externo.",
+      askBattle: "Plano 1v1",
+      chatTitle: "💬 Chat & Emoji",
+      chatNote: "Configure o Supabase em config.js para o chat mundial ao vivo. Sem configuração ou com falha, só aparece o chat local deste aparelho.",
+      chatEmpty: "Mande a primeira mensagem ou emoji!",
+      chatPlaceholder: "Digite uma mensagem...",
+      send: "Enviar",
+      modeOn: "🌐 Conectado ao servidor global.",
+      modeErr: "⚠️ Falha de conexão — exibindo recordes/chat locais.",
+      savedGlobal: "🌐 Adicionado ao ranking global!",
+      savedLocalOnly: "📱 Servidor indisponível — salvo só neste aparelho."
+    }
+  };
+
+  function lsGet(k, fallback) {
+    try { const v = localStorage.getItem(k); return v === null ? fallback : v; } catch { return fallback; }
+  }
+  function lsSet(k, v) {
+    try { localStorage.setItem(k, String(v)); } catch {}
+  }
+
+  let lang = lsGet("arrow_lang", "ko");
+  if (!I18N[lang]) lang = "ko";
+  function t(key, vars = {}) {
+    let s = (I18N[lang] && I18N[lang][key]) || I18N.ko[key] || key;
+    for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
+    return s;
+  }
+
+  // === Palette & Constants ===
+  const PALETTE = ["#E65C4F", "#3578C9", "#1C9688", "#E59722", "#7A5BA6", "#53873C", "#D45B84", "#4B6B7A"];
+  const DIRS = { R: [1, 0], L: [-1, 0], D: [0, 1], U: [0, -1] };
+  const DIR_KEYS = ["R", "L", "D", "U"];
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs = {}) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  }
+
+  // PRNG & Generator
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffle(arr, rng) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+  function rayClear(head, dir, occSet, size) {
+    let x = head[0] + dir[0], y = head[1] + dir[1];
+    while (x >= 0 && x < size && y >= 0 && y < size) {
+      if (occSet.has(`${x},${y}`)) return false;
+      x += dir[0]; y += dir[1];
+    }
+    return true;
+  }
+  function rayCells(head, dir, size) {
+    const out = [];
+    let x = head[0] + dir[0], y = head[1] + dir[1];
+    while (x >= 0 && x < size && y >= 0 && y < size) {
+      out.push([x, y]);
+      x += dir[0]; y += dir[1];
+    }
+    return out;
+  }
+  function stageConfig(level, isEndless) {
+    const seed = isEndless ? ((Date.now() & 0xffffff) + level * 1999) : (211 + level * 131);
+    if (level <= 4) return { size: 4, minArrows: 4, maxLen: 2, targetArrows: 5 + (level % 2), seed };
+    if (level <= 10) return { size: 5, minArrows: 6, maxLen: 3, targetArrows: 7 + (level % 3), seed };
+    if (level <= 20) return { size: 6, minArrows: 9, maxLen: 4, targetArrows: 10 + (level % 5), seed };
+    if (level <= 30) return { size: 7, minArrows: 13, maxLen: 4, targetArrows: 14 + (level % 5), seed };
+    if (level <= 40) return { size: 8, minArrows: 17, maxLen: 5, targetArrows: 19 + (level % 6), seed };
+    return { size: 9, minArrows: 21, maxLen: 6, targetArrows: Math.min(30, 23 + (level % 7)), seed };
+  }
+  function generateLevel(level, isEndless) {
+    const cfg = stageConfig(level, isEndless);
+    const { size, maxLen, targetArrows, seed } = cfg;
+    const rng = mulberry32(seed);
+    let bestArrows = [];
+    for (let attempt = 0; attempt < 25; attempt++) {
+      const occ = new Set(), placed = [];
+      let fails = 0;
+      while (placed.length < targetArrows && fails < size * size * 8) {
+        const hx = Math.floor(rng() * size), hy = Math.floor(rng() * size);
+        const hKey = `${hx},${hy}`;
+        if (occ.has(hKey)) { fails++; continue; }
+        let chosenDir = null;
+        for (const dk of shuffle(DIR_KEYS.slice(), rng)) {
+          if (rayClear([hx, hy], DIRS[dk], occ, size)) { chosenDir = DIRS[dk]; break; }
+        }
+        if (!chosenDir) { fails++; continue; }
+        const forbidden = new Set(rayCells([hx, hy], chosenDir, size).map(p => `${p[0]},${p[1]}`));
+        const desiredLen = 1 + Math.floor(rng() * maxLen);
+        const cells = [[hx, hy]], localSet = new Set([hKey]);
+        let curX = hx, curY = hy;
+        if (desiredLen >= 2) {
+          const bx = hx - chosenDir[0], by = hy - chosenDir[1], bKey = `${bx},${by}`;
+          if (bx >= 0 && bx < size && by >= 0 && by < size && !occ.has(bKey) && !forbidden.has(bKey)) {
+            cells.push([bx, by]); localSet.add(bKey); curX = bx; curY = by;
+          }
+        }
+        while (cells.length < desiredLen) {
+          let moved = false;
+          for (const [nx, ny] of shuffle([[1,0],[-1,0],[0,1],[0,-1]], rng)) {
+            const tx = curX + nx, ty = curY + ny, tk = `${tx},${ty}`;
+            if (tx < 0 || tx >= size || ty < 0 || ty >= size) continue;
+            if (occ.has(tk) || localSet.has(tk) || forbidden.has(tk)) continue;
+            cells.push([tx, ty]); localSet.add(tk); curX = tx; curY = ty; moved = true; break;
+          }
+          if (!moved) break;
+        }
+        for (const k of localSet) occ.add(k);
+        let special = null;
+        if (isEndless || level >= 2) {
+          const r = rng();
+          if (level >= 3 && r < 0.14) special = "ice";
+          else if (r >= 0.14 && r < 0.28) special = "gold";
+        }
+        placed.push({
+          id: placed.length + 1,
+          cells,
+          dir: chosenDir,
+          special,
+          iceHp: special === "ice" ? 2 : 1,
+          color: special === "gold" ? "#E59B0B" : (special === "ice" ? "#3B9EE3" : PALETTE[(placed.length + level) % PALETTE.length])
+        });
+      }
+      if (placed.length > bestArrows.length) bestArrows = placed;
+      if (placed.length >= cfg.minArrows) break;
+    }
+    return { size, arrows: bestArrows };
+  }
+  function findBlocker(arrow, activeArrows, size) {
+    const occMap = new Map();
+    for (const a of activeArrows) {
+      if (a.id === arrow.id) continue;
+      for (const [x, y] of a.cells) occMap.set(`${x},${y}`, a.id);
+    }
+    let x = arrow.cells[0][0] + arrow.dir[0], y = arrow.cells[0][1] + arrow.dir[1];
+    while (x >= 0 && x < size && y >= 0 && y < size) {
+      const hit = occMap.get(`${x},${y}`);
+      if (hit !== undefined) return { id: hit, at: [x, y] };
+      x += arrow.dir[0]; y += arrow.dir[1];
+    }
+    return null;
+  }
+  function findAnyFreeArrow(activeArrows, size) {
+    for (const a of activeArrows) if (!findBlocker(a, activeArrows, size)) return a;
+    return null;
+  }
+
+  // === Audio & BGM ===
+  const bgmAudio = document.getElementById("bgmAudio");
+  let bgmOn = lsGet("arrow_bgm", "1") !== "0";
+  let bgmVol = Math.max(0, Math.min(100, parseInt(lsGet("arrow_bgm_vol", "45"), 10) || 45));
+  let sfxOn = lsGet("arrow_sound", "1") !== "0";
+  let vibOn = lsGet("arrow_vib", "1") !== "0";
+  let bgmUnlocked = false;
+  let audioCtx = null;
+
+  bgmAudio.volume = bgmVol / 100;
+
+  function unlockAndPlayBgm() {
+    bgmUnlocked = true;
+    if (!bgmOn) return;
+    try {
+      bgmAudio.volume = bgmVol / 100;
+      const p = bgmAudio.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch {}
+  }
+
+  function ensureAudio() {
+    if (!sfxOn) return null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch { return null; }
+  }
+  function playEscapeSound(combo) {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+    const base = 360 * Math.pow(1.06, Math.min(combo, 12));
+    osc.type = "triangle"; osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.72, now + 0.13);
+    gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(0.15, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+    osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + 0.18);
+    // Crisp harmonic sparkle on combos >= 3
+    if (combo >= 3) {
+      const o2 = ctx.createOscillator(), g2 = ctx.createGain();
+      o2.type = "sine"; o2.frequency.setValueAtTime(base * 2, now + 0.02);
+      o2.frequency.exponentialRampToValueAtTime(base * 2.5, now + 0.14);
+      g2.gain.setValueAtTime(0.001, now + 0.02); g2.gain.linearRampToValueAtTime(0.09, now + 0.035);
+      g2.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+      o2.connect(g2); g2.connect(ctx.destination); o2.start(now + 0.02); o2.stop(now + 0.2);
+    }
+  }
+  function playBonkSound() {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = "sine"; osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(72, now + 0.12);
+    gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + 0.15);
+  }
+  function playTickSound() {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = "square"; osc.frequency.setValueAtTime(880, now);
+    gain.gain.setValueAtTime(0.04, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+    osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + 0.06);
+  }
+  function playClearSound() {
+    const ctx = ensureAudio(); if (!ctx) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      const now = ctx.currentTime + i * 0.065, osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = "triangle"; osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(0.12, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + 0.26);
+    });
+  }
+  function playBuySound() {
+    const ctx = ensureAudio(); if (!ctx) return;
+    [659.25, 987.77].forEach((freq, i) => {
+      const now = ctx.currentTime + i * 0.06, osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = "sine"; osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(0.12, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + 0.24);
+    });
+  }
+  function playClickSound() {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = "triangle"; osc.frequency.setValueAtTime(520, now);
+    gain.gain.setValueAtTime(0.035, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+    osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + 0.045);
+  }
+  function buzz(pattern) {
+    if (!vibOn) return;
+    try { navigator.vibrate?.(pattern); } catch {}
+  }
+
+  // Ranking storage
+  function loadRanks() {
+    const list = [];
+    for (let i = 0; i < 10; i++) {
+      const raw = lsGet(`arrow_rank_${i}`, "");
+      if (!raw) continue;
+      try { const obj = JSON.parse(raw); if (obj && typeof obj.score === "number") list.push(obj); } catch {}
+    }
+    list.sort((a, b) => b.score - a.score);
+    return list.slice(0, 10);
+  }
+  function saveRankEntry(name, scoreVal, floorVal) {
+    const cleanName = (name || "money").trim().slice(0, 12) || "money";
+    lsSet("arrow_nick", cleanName);
+    const list = loadRanks();
+    list.push({ name: cleanName, score: scoreVal, floor: floorVal, at: Date.now() });
+    list.sort((a, b) => b.score - a.score);
+    const top10 = list.slice(0, 10);
+    top10.forEach((entry, idx) => lsSet(`arrow_rank_${idx}`, JSON.stringify(entry)));
+    return top10;
+  }
+
+  // === Global Backend (Supabase REST, optional) ===
+  // config.js의 window.ARROW_CONFIG에 URL과 anon 키가 들어 있으면 글로벌 모드로 동작하고,
+  // 비어 있거나 네트워크가 실패하면 자동으로 localStorage(로컬 모드)로 폴백합니다.
+  const ARROW_CFG = (typeof window !== "undefined" && window.ARROW_CONFIG) || {};
+  const SUPA_URL = String(ARROW_CFG.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  const SUPA_KEY = String(ARROW_CFG.SUPABASE_ANON_KEY || "").trim();
+  const GLOBAL_ON = !!(SUPA_URL && SUPA_KEY);
+  const SUPA_TIMEOUT_MS = 6000;
+  let globalStatus = GLOBAL_ON ? "on" : "off"; // "on" | "off" | "error"
+
+  async function supaRequest(path, { method = "GET", body = null, headers = {} } = {}) {
+    if (!GLOBAL_ON) throw new Error("supabase not configured");
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), SUPA_TIMEOUT_MS) : null;
+    const baseHeaders = { apikey: SUPA_KEY, "Content-Type": "application/json" };
+    // 레거시 anon 키(JWT, 점 2개)는 Authorization 헤더도 함께 보냅니다.
+    // 새 publishable 키(sb_publishable_...)는 apikey 헤더만 사용합니다.
+    if (SUPA_KEY.split(".").length === 3) baseHeaders.Authorization = `Bearer ${SUPA_KEY}`;
+    try {
+      const res = await fetch(SUPA_URL + path, {
+        method,
+        headers: Object.assign(baseHeaders, headers),
+        body: body === null ? undefined : JSON.stringify(body),
+        cache: "no-store",
+        signal: controller ? controller.signal : undefined
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      return text ? JSON.parse(text) : null;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  // Supabase timestamptz 문자열(예: 2026-12-26T09:00:00.123456+00:00)을 밀리초로 변환
+  function parseTs(value) {
+    if (!value) return 0;
+    const ms = Date.parse(String(value).replace(/(\.\d{3})\d+/, "$1"));
+    return Number.isNaN(ms) ? 0 : ms;
+  }
+
+  function noteText(key) {
+    const base = t(key);
+    if (!GLOBAL_ON) return base;
+    return base + " " + t(globalStatus === "error" ? "modeErr" : "modeOn");
+  }
+  function applyNotes() {
+    const rn = document.getElementById("rankNote");
+    const cn = document.getElementById("chatNote");
+    if (rn) rn.textContent = noteText("rankNote");
+    if (cn) cn.textContent = noteText("chatNote");
+  }
+
+  // 글로벌 리더보드 (null이면 로컬 기록 사용)
+  let globalRanks = null;
+  function mapRankRow(row) {
+    return {
+      name: String(row.nickname || "player").slice(0, 12),
+      score: Number(row.score) || 0,
+      floor: Number(row.floor) || 1,
+      at: parseTs(row.created_at)
+    };
+  }
+  function activeRanks() {
+    return (GLOBAL_ON && Array.isArray(globalRanks)) ? globalRanks : loadRanks();
+  }
+  async function refreshGlobalRanks() {
+    if (!GLOBAL_ON) return false;
+    try {
+      const rows = await supaRequest("/rest/v1/leaderboard?select=nickname,score,floor,created_at&order=score.desc,created_at.asc&limit=10");
+      globalRanks = (Array.isArray(rows) ? rows : []).map(mapRankRow);
+      globalStatus = "on";
+      return true;
+    } catch (err) {
+      globalStatus = "error";
+      return false;
+    } finally {
+      applyNotes();
+    }
+  }
+  async function postGlobalScore(nickname, scoreVal, floorVal) {
+    if (!GLOBAL_ON) return false;
+    try {
+      await supaRequest("/rest/v1/leaderboard", {
+        method: "POST",
+        headers: { Prefer: "return=minimal" },
+        body: { nickname, score: scoreVal, floor: floorVal }
+      });
+      globalStatus = "on";
+      return true;
+    } catch (err) {
+      globalStatus = "error";
+      return false;
+    } finally {
+      applyNotes();
+    }
+  }
+
+  // 글로벌 채팅 (null이면 로컬 채팅 사용)
+  let globalChats = null;
+  let chatPollTimer = null;
+  function mapChatRow(row) {
+    return {
+      name: String(row.nickname || "player").slice(0, 12),
+      text: String(row.body || "").slice(0, 80),
+      emoji: !!row.is_emoji,
+      at: parseTs(row.created_at)
+    };
+  }
+  function activeChats() {
+    return (GLOBAL_ON && Array.isArray(globalChats)) ? globalChats : loadChats();
+  }
+  async function refreshGlobalChats() {
+    if (!GLOBAL_ON) return false;
+    try {
+      const rows = await supaRequest("/rest/v1/chat_messages?select=nickname,body,is_emoji,created_at&order=created_at.desc&limit=20");
+      const list = (Array.isArray(rows) ? rows : []).map(mapChatRow);
+      list.reverse(); // 서버는 최신순 → 화면은 오래된 순(위→아래)
+      globalChats = list;
+      globalStatus = "on";
+      return true;
+    } catch (err) {
+      globalStatus = "error";
+      globalChats = null; // 로컬 채팅으로 폴백
+      return false;
+    } finally {
+      applyNotes();
+    }
+  }
+  async function postGlobalChat(nickname, body, isEmoji) {
+    if (!GLOBAL_ON) return false;
+    try {
+      await supaRequest("/rest/v1/chat_messages", {
+        method: "POST",
+        headers: { Prefer: "return=minimal" },
+        body: { nickname, body, is_emoji: !!isEmoji }
+      });
+      globalStatus = "on";
+      return true;
+    } catch (err) {
+      globalStatus = "error";
+      globalChats = null; // 로컬 채팅으로 폴백
+      return false;
+    } finally {
+      applyNotes();
+    }
+  }
+
+  // State
+  let mode = "endless";
+  let currentStage = Math.max(1, parseInt(lsGet("arrow_current_stage", "1"), 10) || 1);
+  let floor = 1, score = 0, bestScore = parseInt(lsGet("arrow_best_score", "0"), 10) || 0;
+  let maxCombo = 0, combo = 0, hearts = 3, hintsLeft = 3;
+  let levelData = null, activeArrows = [], busyIds = new Set(), hintedId = null;
+  let timeMax = 100, timeLeft = 100, timerStarted = false, timerActive = false, lastTick = 0, rafId = null;
+  let lastSecWarn = 999, gameOverShown = false, rankSavedThisRun = false;
+  let feverTimer = 0; // seconds remaining of FEVER TIME (time freeze + 2x score)
+  const feverBanner = document.getElementById("feverBanner");
+  function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  // DOM refs
+  const svg = document.getElementById("board");
+  const boardCard = document.getElementById("boardCard");
+  const dangerVignette = document.getElementById("dangerVignette");
+  const wrHolder = document.getElementById("wrHolder");
+  const wrScore = document.getElementById("wrScore");
+  const modeEndlessBtn = document.getElementById("modeEndlessBtn");
+  const modeStageBtn = document.getElementById("modeStageBtn");
+  const modeBattleBtn = document.getElementById("modeBattleBtn");
+  const battleHud = document.getElementById("battleHud");
+  const vsFillMe = document.getElementById("vsFillMe");
+  const vsFillFoe = document.getElementById("vsFillFoe");
+  const vsMePct = document.getElementById("vsMePct");
+  const vsFoePct = document.getElementById("vsFoePct");
+  const vsFoeName = document.getElementById("vsFoeName");
+  const chapTabs = document.getElementById("chapTabs");
+  let battleTimer = null;
+  let battleDiff = "easy";
+  let battleTotal = 1;
+  let battleFoeDone = 0;
+  let battleEnded = false;
+  let currentChap = Math.floor((Math.max(1, currentStage) - 1) / 10);
+  const scoreBlock = document.getElementById("scoreBlock");
+  const scoreValEl = document.getElementById("scoreVal");
+  const bestPill = document.getElementById("bestPill");
+  const floorBadge = document.getElementById("floorBadge");
+  const timerWrap = document.getElementById("timerWrap");
+  const timerFill = document.getElementById("timerFill");
+  const heartsWrap = document.getElementById("heartsWrap");
+  const comboBadge = document.getElementById("comboBadge");
+  const remainPill = document.getElementById("remainPill");
+  const hintBtn = document.getElementById("hintBtn");
+  const hintLabel = document.getElementById("hintLabel");
+  const restartBtn = document.getElementById("restartBtn");
+  const toastEl = document.getElementById("toast");
+
+  const settingsModal = document.getElementById("settingsModal");
+  const langGrid = document.getElementById("langGrid");
+  const bgmToggleBtn = document.getElementById("bgmToggleBtn");
+  const bgmVolRange = document.getElementById("bgmVolRange");
+  const sfxToggleBtn = document.getElementById("sfxToggleBtn");
+  const vibToggleBtn = document.getElementById("vibToggleBtn");
+
+  const gameOverModal = document.getElementById("gameOverModal");
+  const goScore = document.getElementById("goScore");
+  const goNewBestWrap = document.getElementById("goNewBestWrap");
+  const goSub = document.getElementById("goSub");
+  const nickInput = document.getElementById("nickInput");
+  const saveRankBtn = document.getElementById("saveRankBtn");
+
+  const resultModal = document.getElementById("resultModal");
+  const resultStars = document.getElementById("resultStars");
+  const resultTitle = document.getElementById("resultTitle");
+  const resultSub = document.getElementById("resultSub");
+  const modalNextBtn = document.getElementById("modalNextBtn");
+  const rankModal = document.getElementById("rankModal");
+  const rankListEl = document.getElementById("rankList");
+  const stageModal = document.getElementById("stageModal");
+  const stageGrid = document.getElementById("stageGrid");
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg; toastEl.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1200);
+  }
+
+  function updateWRBanner() {
+    const ranks = activeRanks();
+    if (ranks.length > 0) {
+      const top = ranks[0];
+      wrHolder.textContent = `${top.name} · ${top.floor || 1}F`;
+      wrScore.textContent = Number(top.score).toLocaleString();
+    } else if (!GLOBAL_ON && bestScore > 0) {
+      wrHolder.textContent = lsGet("arrow_nick", "money");
+      wrScore.textContent = bestScore.toLocaleString();
+    } else {
+      wrHolder.textContent = t("wrEmpty");
+      wrScore.textContent = "0";
+    }
+  }
+
+  function applyI18n() {
+    document.title = t("title");
+    document.getElementById("appTitle").textContent = t("title");
+    modeEndlessBtn.textContent = t("endless");
+    modeStageBtn.textContent = t("stage");
+    restartBtn.textContent = t("restart");
+    document.getElementById("settingsTitle").textContent = t("settings");
+    document.getElementById("langLabel").textContent = t("langLabel");
+    document.getElementById("audioLabel").textContent = t("audioLabel");
+    document.getElementById("bgmRowLabel").textContent = t("bgmLabel");
+    document.getElementById("volLabel").textContent = t("volLabel");
+    document.getElementById("sfxRowLabel").textContent = t("sfxLabel");
+    document.getElementById("vibRowLabel").textContent = t("vibLabel");
+    document.getElementById("battleNoteBox").textContent = t("battleNote");
+    document.getElementById("askBattleLink").textContent = t("askBattle");
+    document.getElementById("closeSettingsBtn").textContent = t("close");
+    document.getElementById("goOpenRankBtn").textContent = t("rank");
+    document.getElementById("goRetryBtn").textContent = t("retry");
+    document.getElementById("modalRetryBtn").textContent = t("retry");
+    document.getElementById("modalNextBtn").textContent = t("next");
+    document.getElementById("rankTitle").textContent = t("rankTitle");
+    document.getElementById("closeRankModal").textContent = t("close");
+    document.getElementById("stageModalTitle").textContent = t("stageTitle");
+    document.getElementById("closeStageModal").textContent = t("close");
+    document.getElementById("chatTitle").textContent = t("chatTitle");
+    applyNotes();
+    document.getElementById("chatInput").placeholder = t("chatPlaceholder");
+    document.getElementById("chatSendBtn").textContent = t("send");
+    document.getElementById("closeChatModal").textContent = t("close");
+    renderLangGrid();
+    updateWRBanner();
+    updateHUD(false);
+  }
+
+  function renderLangGrid() {
+    langGrid.innerHTML = "";
+    LANG_META.forEach(item => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "lang-btn" + (lang === item.code ? " active" : "");
+      btn.textContent = item.label;
+      btn.addEventListener("click", () => {
+        lang = item.code;
+        lsSet("arrow_lang", lang);
+        applyI18n();
+      });
+      langGrid.appendChild(btn);
+    });
+  }
+
+  function syncSettingsButtons() {
+    bgmToggleBtn.classList.toggle("on", bgmOn); bgmToggleBtn.textContent = bgmOn ? "ON" : "OFF";
+    sfxToggleBtn.classList.toggle("on", sfxOn); sfxToggleBtn.textContent = sfxOn ? "ON" : "OFF";
+    vibToggleBtn.classList.toggle("on", vibOn); vibToggleBtn.textContent = vibOn ? "ON" : "OFF";
+    bgmVolRange.value = String(bgmVol);
+  }
+
+  function setDangerVisual(active, pct) {
+    if (!active || mode !== "endless" || gameOverShown) {
+      dangerVignette.style.opacity = "0";
+      dangerVignette.classList.remove("pulse");
+      timerWrap.classList.remove("danger");
+      boardCard.classList.remove("danger-border");
+      try { bgmAudio.playbackRate = 1.0; } catch {}
+      return;
+    }
+    const intensity = Math.max(0.25, Math.min(1, (32 - pct) / 28));
+    dangerVignette.style.opacity = String(intensity);
+    dangerVignette.classList.add("pulse");
+    timerWrap.classList.add("danger");
+    boardCard.classList.add("danger-border");
+    try { bgmAudio.playbackRate = pct < 22 ? 1.1 : 1.05; } catch {}
+  }
+
+  function updateTimerBar() {
+    const pct = Math.max(0, Math.min(100, (timeLeft / timeMax) * 100));
+    timerFill.style.width = `${pct}%`;
+    if (pct > 50) {
+      timerFill.style.backgroundColor = "var(--timer-safe)";
+      setDangerVisual(false, pct);
+    } else if (pct > 30) {
+      timerFill.style.backgroundColor = "var(--timer-warn)";
+      setDangerVisual(false, pct);
+    } else {
+      timerFill.style.backgroundColor = "var(--timer-danger)";
+      setDangerVisual(timerStarted, pct);
+    }
+  }
+
+  function renderHearts() {
+    heartsWrap.innerHTML = "";
+    for (let i = 0; i < 3; i++) {
+      const h = el("svg", { viewBox: "0 0 24 24", class: "heart" + (i >= hearts ? " lost" : "") });
+      h.appendChild(el("path", { d: "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" }));
+      heartsWrap.appendChild(h);
+    }
+  }
+
+  let displayScore = 0;
+  let scoreAnimRaf = null;
+  let midRunBestShown = false;
+
+  function animateScoreDisplay(target, isBig = false) {
+    if (scoreAnimRaf) cancelAnimationFrame(scoreAnimRaf);
+    const startVal = displayScore;
+    const diff = target - startVal;
+    if (diff === 0) { scoreValEl.textContent = target.toLocaleString(); return; }
+    const startTime = performance.now();
+    const dur = Math.min(340, 140 + Math.abs(diff) * 0.12);
+    scoreValEl.classList.remove("pop", "big-pop");
+    void scoreValEl.offsetWidth;
+    scoreValEl.classList.add(isBig ? "big-pop" : "pop");
+    setTimeout(() => scoreValEl.classList.remove("pop", "big-pop"), 260);
+    function step(now) {
+      const p = Math.min(1, (now - startTime) / dur);
+      const ease = 1 - Math.pow(1 - p, 3);
+      displayScore = Math.round(startVal + diff * ease);
+      scoreValEl.textContent = displayScore.toLocaleString();
+      if (p < 1) scoreAnimRaf = requestAnimationFrame(step);
+      else { displayScore = target; scoreValEl.textContent = target.toLocaleString(); scoreAnimRaf = null; }
+    }
+    scoreAnimRaf = requestAnimationFrame(step);
+  }
+
+  function spawnFloorConfetti() {
+    const colors = ["#F2B705", "#E65C4F", "#1D9A8C", "#3578C9", "#7A5BA6"];
+    for (let i = 0; i < 20; i++) {
+      const sx = 60 + Math.random() * 280;
+      const sy = 140 + Math.random() * 120;
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 50 + Math.random() * 110;
+      const rect = el("rect", {
+        x: sx, y: sy, width: 8, height: 8, rx: 2,
+        fill: colors[i % colors.length], opacity: 1
+      });
+      svg.appendChild(rect);
+      const start = performance.now();
+      const dur = 520 + Math.random() * 220;
+      (function frame(now) {
+        const p = Math.min(1, (now - start) / dur);
+        const ease = 1 - Math.pow(1 - p, 3);
+        const x = sx + Math.cos(angle) * dist * ease;
+        const y = sy + Math.sin(angle) * dist * ease + 42 * p * p;
+        rect.setAttribute("x", String(x));
+        rect.setAttribute("y", String(y));
+        rect.setAttribute("transform", `rotate(${p * 360} ${x + 4} ${y + 4})`);
+        rect.setAttribute("opacity", String(1 - Math.pow(p, 1.4)));
+        if (p < 1) requestAnimationFrame(frame);
+        else rect.remove();
+      })(start);
+    }
+  }
+
+  function updateHUD(popScore = false, isBigPop = false) {
+    modeEndlessBtn.classList.toggle("active", mode === "endless");
+    modeStageBtn.classList.toggle("active", mode === "stage");
+    modeBattleBtn.classList.toggle("active", mode === "battle");
+    battleHud.classList.toggle("show", mode === "battle");
+    document.querySelector(".hud-card").style.display = mode === "battle" ? "none" : "flex";
+    if (mode === "endless") {
+      scoreBlock.style.visibility = "visible";
+      timerWrap.style.display = "block";
+      if (popScore) {
+        animateScoreDisplay(score, isBigPop);
+      } else {
+        displayScore = score;
+        scoreValEl.textContent = score.toLocaleString();
+      }
+      if (score > bestScore && bestScore > 0 && !midRunBestShown) {
+        midRunBestShown = true;
+        bestPill.classList.add("crown");
+        showToast("👑 신기록 돌파!");
+        setTimeout(() => bestPill.classList.remove("crown"), 600);
+      }
+      bestPill.textContent = `BEST ${Math.max(bestScore, score).toLocaleString()}`;
+      floorBadge.textContent = `${floor}F`;
+      updateTimerBar();
+    } else if (mode === "stage") {
+      scoreBlock.style.visibility = "hidden";
+      timerWrap.style.display = "none";
+      setDangerVisual(false, 100);
+      floorBadge.textContent = `STAGE ${currentStage}/50 ▾`;
+    } else {
+      setDangerVisual(false, 100);
+      const myDone = Math.max(0, battleTotal - activeArrows.length);
+      const myPct = Math.round((myDone / Math.max(1, battleTotal)) * 100);
+      const foePct = Math.min(100, Math.round((battleFoeDone / Math.max(1, battleTotal)) * 100));
+      vsFillMe.style.width = `${myPct}%`;
+      vsMePct.textContent = `${myPct}%`;
+      vsFillFoe.style.width = `${foePct}%`;
+      vsFoePct.textContent = `${foePct}%`;
+    }
+    remainPill.textContent = t("remain", { n: activeArrows.length });
+    hintLabel.textContent = t("hint", { n: hintsLeft });
+    hintBtn.disabled = hintsLeft <= 0 || activeArrows.length === 0 || gameOverShown;
+    if (combo >= 2) {
+      const mult = Math.min(5, combo);
+      comboBadge.textContent = mode === "endless" ? `COMBO ×${combo} (×${mult})` : `COMBO ×${combo}`;
+      comboBadge.classList.add("show");
+    } else comboBadge.classList.remove("show");
+    renderHearts();
+  }
+
+  function gridMetrics(size) { const pad = 26, inner = 400 - pad * 2; return { pad, inner, step: inner / size }; }
+  function cellCenter(cx, cy, m) { return [m.pad + (cx + 0.5) * m.step, m.pad + (cy + 0.5) * m.step]; }
+
+  function spawnScorePopup(cx, cy, text, color, comboLevel = 1) {
+    const fSize = Math.min(34, 21 + Math.max(0, comboLevel - 1) * 3);
+    const node = el("text", {
+      x: cx, y: cy, "text-anchor": "middle", fill: comboLevel >= 4 ? "#F2B705" : color,
+      "font-family": "Barlow Condensed, Jua, sans-serif", "font-size": String(fSize), "font-weight": "700",
+      stroke: "var(--board-bg)", "stroke-width": "5", "paint-order": "stroke", "pointer-events": "none"
+    });
+    node.textContent = comboLevel >= 3 ? `${text}!` : text;
+    svg.appendChild(node);
+    const start = performance.now(), dur = 560;
+    (function frame(now) {
+      const p = Math.min(1, (now - start) / dur), ease = 1 - Math.pow(1 - p, 3);
+      const scale = p < 0.2 ? 0.65 + (p / 0.2) * 0.55 : 1.2 - (p - 0.2) * 0.25;
+      const yPos = cy - 42 * ease;
+      node.setAttribute("transform", `translate(${cx}, ${yPos}) scale(${scale}) translate(${-cx}, ${-cy})`);
+      node.setAttribute("opacity", String(1 - Math.pow(p, 1.8)));
+      if (p < 1) requestAnimationFrame(frame); else node.remove();
+    })(start);
+  }
+  function spawnParticles(cx, cy, color, comboLevel = 1) {
+    // Expanding shockwave ring
+    const ring = el("circle", {
+      cx, cy, r: 8, fill: "none",
+      stroke: comboLevel >= 4 ? "#F2B705" : color,
+      "stroke-width": comboLevel >= 3 ? "4.5" : "3.2",
+      opacity: "0.9"
+    });
+    svg.appendChild(ring);
+    const rStart = performance.now(), rDur = 280;
+    (function rFrame(now) {
+      const p = Math.min(1, (now - rStart) / rDur), ease = 1 - Math.pow(1 - p, 3);
+      ring.setAttribute("r", String(8 + (comboLevel >= 3 ? 46 : 32) * ease));
+      ring.setAttribute("stroke-width", String((1 - p) * 4.5));
+      ring.setAttribute("opacity", String(1 - p));
+      if (p < 1) requestAnimationFrame(rFrame); else ring.remove();
+    })(rStart);
+
+    // Rich spark burst (more sparks + gold accents on combo!)
+    const count = comboLevel >= 3 ? 14 : 10;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+      const dist = 20 + Math.random() * (comboLevel >= 3 ? 44 : 30);
+      const sparkColor = (comboLevel >= 3 && i % 3 === 0) ? "#F2B705" : (i % 4 === 0 ? "#FFFFFF" : color);
+      const dot = el("circle", { cx, cy, r: comboLevel >= 3 ? 4.2 : 3.6, fill: sparkColor, opacity: 0.95 });
+      svg.appendChild(dot);
+      const start = performance.now(), dur = 320 + Math.random() * 90;
+      (function step(now) {
+        const p = Math.min(1, (now - start) / dur), ease = 1 - Math.pow(1 - p, 3);
+        dot.setAttribute("cx", cx + Math.cos(angle) * dist * ease);
+        dot.setAttribute("cy", cy + Math.sin(angle) * dist * ease);
+        dot.setAttribute("r", String((1 - p * 0.65) * 4.2));
+        dot.setAttribute("opacity", String(1 - p));
+        if (p < 1) requestAnimationFrame(step); else dot.remove();
+      })(start);
+    }
+  }
+
+  function spawnSpeedStreak(cx, cy, dx, dy, color) {
+    const line = el("line", {
+      x1: cx, y1: cy, x2: cx + dx * 28, y2: cy + dy * 28,
+      stroke: color, "stroke-width": "7", "stroke-linecap": "round", opacity: "0.7"
+    });
+    svg.appendChild(line);
+    const start = performance.now(), dur = 230;
+    (function frame(now) {
+      const p = Math.min(1, (now - start) / dur), ease = 1 - Math.pow(1 - p, 2.5);
+      line.setAttribute("x1", String(cx + dx * 120 * ease));
+      line.setAttribute("y1", String(cy + dy * 120 * ease));
+      line.setAttribute("x2", String(cx + dx * (120 * ease + 110 * (1 - p * 0.4))));
+      line.setAttribute("y2", String(cy + dy * (120 * ease + 110 * (1 - p * 0.4))));
+      line.setAttribute("opacity", String((1 - p) * 0.72));
+      if (p < 1) requestAnimationFrame(frame); else line.remove();
+    })(start);
+  }
+
+  function buildArrowElement(arrow, size) {
+    const m = gridMetrics(size), g = el("g", { class: "arrow-group", "data-id": arrow.id });
+    const pts = arrow.cells.slice().reverse().map(([x, y]) => cellCenter(x, y, m));
+    const headPt = pts[pts.length - 1], [dx, dy] = arrow.dir;
+    const strokeW = Math.max(10, Math.min(24, m.step * 0.36));
+    const hitW = Math.max(26, m.step * 0.72), headSize = strokeW * 1.1;
+    const dAttr = pts.length === 1
+      ? `M ${headPt[0] - dx * (m.step * 0.24)} ${headPt[1] - dy * (m.step * 0.24)} L ${headPt[0] - dx * headSize * 0.3} ${headPt[1] - dy * headSize * 0.3}`
+      : pts.map((p, i) => (i === 0 ? `M ${p[0]} ${p[1]}` : `L ${p[0]} ${p[1]}`)).join(" ");
+
+    g.appendChild(el("path", { d: dAttr, fill: "none", stroke: "rgba(0,0,0,0.14)", "stroke-width": strokeW + 2, "stroke-linecap": "round", "stroke-linejoin": "round", transform: "translate(0, 3)" }));
+    g.appendChild(el("path", { d: dAttr, fill: "none", stroke: arrow.color, "stroke-width": strokeW, "stroke-linecap": "round", "stroke-linejoin": "round", class: "arrow-body-stroke" }));
+    if (arrow.special === "gold") {
+      g.appendChild(el("path", { d: dAttr, fill: "none", stroke: "#FFF3B0", "stroke-width": strokeW + 3, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: "0.45" }));
+    } else if (arrow.special === "ice" && arrow.iceHp > 1) {
+      g.appendChild(el("path", { d: dAttr, fill: "none", stroke: "#DDF4FF", "stroke-width": strokeW + 5, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: "0.7" }));
+    }
+    g.appendChild(el("path", { d: dAttr, fill: "none", stroke: "rgba(255,255,255,0.28)", "stroke-width": Math.max(2.5, strokeW * 0.22), "stroke-linecap": "round", "stroke-linejoin": "round" }));
+
+    const tipX = headPt[0] + dx * (headSize * 0.68), tipY = headPt[1] + dy * (headSize * 0.68);
+    const px = -dy, py = dx, baseX = headPt[0] - dx * (headSize * 0.22), baseY = headPt[1] - dy * (headSize * 0.22), wing = headSize * 0.68;
+    g.appendChild(el("polygon", { points: `${tipX},${tipY} ${baseX + px * wing},${baseY + py * wing} ${baseX - px * wing},${baseY - py * wing}`, fill: arrow.color, stroke: arrow.color, "stroke-width": 2.4, "stroke-linejoin": "round", class: "arrow-head-fill" }));
+    g.appendChild(el("path", { d: dAttr, fill: "none", stroke: "transparent", "stroke-width": hitW, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+    g.appendChild(el("circle", { cx: headPt[0], cy: headPt[1], r: hitW * 0.45, fill: "transparent" }));
+    g.addEventListener("pointerdown", (e) => { e.preventDefault(); if (!bgmUnlocked) unlockAndPlayBgm(); handleTapArrow(arrow.id); });
+    return g;
+  }
+
+  function renderBoard() {
+    svg.innerHTML = "";
+    const size = levelData.size, m = gridMetrics(size), dotGroup = el("g");
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const [cx, cy] = cellCenter(x, y, m);
+      dotGroup.appendChild(el("circle", { cx, cy, r: Math.max(2.2, m.step * 0.055), fill: "var(--slot-dot)" }));
+    }
+    svg.appendChild(dotGroup);
+    for (const arrow of activeArrows) svg.appendChild(buildArrowElement(arrow, size));
+  }
+
+  function animateEscape(g, arrow, ptsText, comboLevel = 1) {
+    const m = gridMetrics(levelData.size), [hx, hy] = cellCenter(arrow.cells[0][0], arrow.cells[0][1], m);
+    const [dx, dy] = arrow.dir;
+    spawnParticles(hx, hy, arrow.color, comboLevel);
+    spawnSpeedStreak(hx, hy, dx, dy, comboLevel >= 4 ? "#F2B705" : arrow.color);
+    if (ptsText) spawnScorePopup(hx, hy, ptsText, arrow.color, comboLevel);
+    // Subtle physical recoil opposite the escape direction
+    boardCard.style.transform = `translate(${-dx * 2.5}px, ${-dy * 2.5}px) scale(0.992)`;
+    setTimeout(() => { boardCard.style.transform = ""; }, 90);
+    const travel = 460, start = performance.now(), dur = 220;
+    return new Promise((resolve) => {
+      function frame(now) {
+        const p = Math.min(1, (now - start) / dur), ease = p * p * (2.2 - 1.2 * p);
+        g.setAttribute("transform", `translate(${dx * travel * ease}, ${dy * travel * ease})`);
+        g.setAttribute("opacity", String(1 - Math.pow(p, 2.2)));
+        if (p < 1) requestAnimationFrame(frame); else { g.remove(); resolve(); }
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  function animateBonk(g, arrow, blockerId) {
+    const [dx, dy] = arrow.dir, start = performance.now(), dur = 240;
+    const blockerEl = svg.querySelector(`.arrow-group[data-id="${blockerId}"]`);
+    if (blockerEl) { blockerEl.style.opacity = "0.5"; setTimeout(() => { blockerEl.style.opacity = ""; }, 240); }
+    boardCard.classList.remove("shake"); void boardCard.offsetWidth; boardCard.classList.add("shake");
+    function frame(now) {
+      const p = Math.min(1, (now - start) / dur), bounce = Math.sin(p * Math.PI) * 14 * (1 - p * 0.25);
+      g.setAttribute("transform", `translate(${dx * bounce}, ${dy * bounce})`);
+      if (p < 1) requestAnimationFrame(frame); else g.setAttribute("transform", "");
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function drainRateForFloor(f) { return Math.min(24, 5.2 + (f - 1) * 1.45); }
+  function stopTimer() { timerActive = false; if (rafId) { cancelAnimationFrame(rafId); rafId = null; } }
+  function startTimerLoop() {
+    stopTimer(); timerActive = true; lastTick = performance.now(); lastSecWarn = 999;
+    function tick(now) {
+      if (!timerActive || mode !== "endless" || gameOverShown) return;
+      const dt = Math.min(0.1, (now - lastTick) / 1000); lastTick = now;
+      if (feverTimer > 0) {
+        feverTimer = Math.max(0, feverTimer - dt);
+        feverBanner.classList.add("show");
+        boardCard.classList.add("fever-border");
+        if (feverTimer <= 0) {
+          feverBanner.classList.remove("show");
+          boardCard.classList.remove("fever-border");
+        }
+      } else {
+        feverBanner.classList.remove("show");
+        boardCard.classList.remove("fever-border");
+        timeLeft = Math.max(0, timeLeft - drainRateForFloor(floor) * dt);
+      }
+      updateTimerBar();
+      const bucket = Math.floor(timeLeft / 7);
+      if (timeLeft < 24 && timeLeft > 0 && bucket !== lastSecWarn) {
+        lastSecWarn = bucket;
+        playTickSound();
+      }
+      if (timeLeft <= 0) { triggerGameOver(t("timeOut")); return; }
+      rafId = requestAnimationFrame(tick);
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function handleTapArrow(id) {
+    if (busyIds.has(id) || hearts <= 0 || gameOverShown) return;
+    const arrow = activeArrows.find(a => a.id === id); if (!arrow) return;
+    const g = svg.querySelector(`.arrow-group[data-id="${id}"]`); if (!g) return;
+    if (mode === "endless" && !timerStarted) { timerStarted = true; startTimerLoop(); }
+
+    const blocker = findBlocker(arrow, activeArrows, levelData.size);
+    if (!blocker) {
+      // Ice arrow takes 2 taps!
+      if (arrow.special === "ice" && arrow.iceHp > 1) {
+        arrow.iceHp = 1;
+        playClickSound(); buzz(12);
+        const m = gridMetrics(levelData.size), [hx, hy] = cellCenter(arrow.cells[0][0], arrow.cells[0][1], m);
+        spawnParticles(hx, hy, "#A8E1FF", 2);
+        showToast("❄️ 얼음 깨짐! 한 번 더 탭!");
+        renderBoard();
+        return;
+      }
+      busyIds.add(id);
+      if (hintedId === id) hintedId = null;
+      g.classList.remove("hint-pulse");
+      combo++; if (combo > maxCombo) maxCombo = combo;
+      if (mode === "endless" && combo === 5) {
+        feverTimer = 5.0;
+        feverBanner.classList.add("show");
+        boardCard.classList.add("fever-border");
+        showToast("🔥 FEVER! 5초간 시간 정지 + 점수 2배!");
+      }
+      playEscapeSound(combo);
+      buzz(10);
+      addMissionProgress("escapes", 1);
+      if (arrow.special === "gold") {
+        gems += 2; lsSet("arrow_gems", gems); updateGemUI();
+        if (mode === "endless") timeLeft = Math.min(timeMax, timeLeft + 18);
+        showToast("✨ 황금 화살표! +2💎");
+      }
+      let ptsText = "";
+      if (mode === "endless") {
+        const feverMult = feverTimer > 0 ? 2 : 1;
+        const gained = 100 * Math.min(5, combo) * feverMult;
+        score += gained; ptsText = `+${gained}`;
+        timeLeft = Math.min(timeMax, timeLeft + Math.max(5.5, 11 - floor * 0.35));
+      }
+      activeArrows = activeArrows.filter(a => a.id !== id);
+      updateHUD(mode === "endless", combo >= 3);
+      animateEscape(g, arrow, ptsText, combo).then(() => {
+        busyIds.delete(id);
+        if (activeArrows.length === 0) {
+          if (mode === "endless") onEndlessFloorClear();
+          else if (mode === "battle") finishBattle(true);
+          else if (mode === "daily") onDailyClear();
+          else onStageClear();
+        }
+      });
+    } else {
+      combo = 0; feverTimer = 0;
+      feverBanner.classList.remove("show");
+      boardCard.classList.remove("fever-border");
+      hearts = Math.max(0, hearts - 1);
+      playBonkSound();
+      if (vibOn) try { navigator.vibrate?.([20, 28, 20]); } catch {}
+      animateBonk(g, arrow, blocker.id);
+      if (mode === "endless") { timeLeft = Math.max(0, timeLeft - 14); showToast(t("blocked")); }
+      else showToast(t("blockedStage"));
+      updateHUD(false);
+      if (hearts === 0) setTimeout(() => {
+        if (mode === "endless") triggerGameOver(t("noHearts"));
+        else if (mode === "battle") finishBattle(false);
+        else onStageFail();
+      }, 280);
+      else if (mode === "endless" && timeLeft <= 0) triggerGameOver(t("timeOut"));
+    }
+  }
+
+  function onEndlessFloorClear() {
+    playClearSound();
+    spawnFloorConfetti();
+    const bonus = 500 * floor;
+    score += bonus; floor++;
+    addMissionProgress("floors", 1);
+    gems += 5; lsSet("arrow_gems", gems); updateGemUI();
+    timeLeft = Math.min(timeMax, timeLeft + 34);
+    hintsLeft = Math.min(5, hintsLeft + (floor % 3 === 0 ? 1 : 0));
+    showToast(`${t("floorClear", { f: floor - 1, b: bonus })} · +5💎`);
+    levelData = generateLevel(floor, true);
+    activeArrows = levelData.arrows.map(a => ({ ...a }));
+    hintedId = null; busyIds.clear();
+    renderBoard(); updateHUD(true, true);
+    spawnFloorConfetti();
+  }
+
+  function triggerGameOver(reason) {
+    if (gameOverShown) return;
+    gameOverShown = true; rankSavedThisRun = false;
+    stopTimer(); setDangerVisual(false, 100);
+    const isNewBest = score > bestScore && score > 0;
+    if (isNewBest) { bestScore = score; lsSet("arrow_best_score", bestScore); updateWRBanner(); }
+    document.getElementById("goTitle").textContent = reason;
+    goScore.textContent = score.toLocaleString();
+    goNewBestWrap.innerHTML = isNewBest ? `<span class="new-best-tag">${t("newBest")}</span>` : "";
+    goSub.textContent = t("goSub", { f: floor, c: Math.max(1, maxCombo) });
+    nickInput.value = lsGet("arrow_nick", "money");
+    saveRankBtn.disabled = score <= 0; saveRankBtn.textContent = t("register");
+    gameOverModal.classList.add("open"); updateHUD(false);
+  }
+
+  function onStageClear() {
+    playClearSound();
+    const stars = hearts === 3 ? 3 : (hearts === 2 ? 2 : 1);
+    const prev = parseInt(lsGet(`arrow_stars_${currentStage}`, "0"), 10) || 0;
+    let gemBonusText = "";
+    if (prev === 0) {
+      gems += 3; lsSet("arrow_gems", gems); updateGemUI();
+      gemBonusText = " (+3💎)";
+    }
+    if (stars > prev) lsSet(`arrow_stars_${currentStage}`, stars);
+    resultStars.innerHTML = "";
+    for (let i = 0; i < 3; i++) {
+      const s = el("svg", { viewBox: "0 0 24 24", class: "star-svg" + (i < stars ? " on" : "") });
+      s.appendChild(el("polygon", { points: "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" }));
+      resultStars.appendChild(s);
+    }
+    resultTitle.textContent = t("stageClear", { s: currentStage });
+    resultSub.textContent = (stars === 3 ? t("stagePerfect") : t("stageGood")) + gemBonusText;
+    modalNextBtn.style.display = currentStage < 50 ? "inline-flex" : "none";
+    resultModal.classList.add("open");
+  }
+
+  function onStageFail() {
+    resultStars.innerHTML = "";
+    resultTitle.textContent = t("failTitle"); resultSub.textContent = t("failSub");
+    modalNextBtn.style.display = "none"; resultModal.classList.add("open");
+  }
+
+  function stopBattle() {
+    if (battleTimer) { clearInterval(battleTimer); battleTimer = null; }
+  }
+  function startBattle() {
+    mode = "battle"; stopTimer(); stopBattle(); setDangerVisual(false, 100);
+    gameOverShown = false; battleEnded = false;
+    combo = 0; hearts = 3; hintsLeft = 2; hintedId = null; busyIds.clear();
+    const lvlNum = battleDiff === "easy" ? 6 : (battleDiff === "normal" ? 14 : 24);
+    levelData = generateLevel(lvlNum, true);
+    activeArrows = levelData.arrows.map(a => ({ ...a }));
+    battleTotal = activeArrows.length;
+    battleFoeDone = 0;
+    const foeLabels = { easy: "AI 초급봇", normal: "AI 중급봇", hard: "AI 고수봇" };
+    vsFoeName.textContent = foeLabels[battleDiff] || "AI 라이벌";
+    renderBoard(); updateHUD(false);
+    const intervalMs = battleDiff === "easy" ? 1650 : (battleDiff === "normal" ? 1050 : 680);
+    showToast("⚔️ 매칭 완료! 먼저 비우는 쪽 승리!");
+    battleTimer = setInterval(() => {
+      if (mode !== "battle" || battleEnded) { stopBattle(); return; }
+      battleFoeDone = Math.min(battleTotal, battleFoeDone + 1);
+      updateHUD(false);
+      if (battleFoeDone >= battleTotal) finishBattle(false);
+    }, intervalMs);
+  }
+  function finishBattle(won) {
+    if (battleEnded) return;
+    battleEnded = true; stopBattle();
+    resultStars.innerHTML = "";
+    if (won) {
+      playClearSound(); buzz([20, 25, 20]);
+      addMissionProgress("wins", 1);
+      gems += 10; lsSet("arrow_gems", gems); updateGemUI();
+      resultTitle.textContent = "🏆 승리!";
+      resultSub.textContent = `${vsFoeName.textContent}보다 먼저 탈출! 보상 +10💎`;
+    } else {
+      playBonkSound(); buzz([40, 30, 40]);
+      resultTitle.textContent = "아쉬운 패배!";
+      resultSub.textContent = `${vsFoeName.textContent}에게 아깝게 졌어. 다시 붙어볼래?`;
+    }
+    modalNextBtn.style.display = "none";
+    resultModal.classList.add("open");
+  }
+
+  function startEndless() {
+    mode = "endless"; stopTimer(); stopBattle(); setDangerVisual(false, 100);
+    gameOverShown = false; rankSavedThisRun = false; midRunBestShown = false;
+    floor = 1; score = 0; displayScore = 0; combo = 0; maxCombo = 0; hearts = 3; hintsLeft = 3;
+    timeLeft = timeMax; timerStarted = false; hintedId = null; busyIds.clear();
+    levelData = generateLevel(1, true); activeArrows = levelData.arrows.map(a => ({ ...a }));
+    renderBoard(); updateHUD(false);
+  }
+  function loadStage(stage, persist = false) {
+    mode = "stage"; stopTimer(); stopBattle(); setDangerVisual(false, 100);
+    gameOverShown = false; currentStage = Math.max(1, Math.min(50, stage));
+    currentChap = Math.floor((currentStage - 1) / 10);
+    if (persist) lsSet("arrow_current_stage", currentStage);
+    combo = 0; hearts = 3; hintsLeft = 3; hintedId = null; busyIds.clear();
+    levelData = generateLevel(currentStage, false); activeArrows = levelData.arrows.map(a => ({ ...a }));
+    renderBoard(); updateHUD(false);
+  }
+  function useHint() {
+    if (hintsLeft <= 0 || activeArrows.length === 0 || gameOverShown) return;
+    if (!bgmUnlocked) unlockAndPlayBgm();
+    const free = findAnyFreeArrow(activeArrows, levelData.size); if (!free) return;
+    hintsLeft--; hintedId = free.id;
+    svg.querySelectorAll(".arrow-group.hint-pulse").forEach(n => n.classList.remove("hint-pulse"));
+    const target = svg.querySelector(`.arrow-group[data-id="${free.id}"]`);
+    if (target) target.classList.add("hint-pulse");
+    updateHUD(false); showToast(t("hintToast"));
+  }
+  function renderRankList(ranks) {
+    rankListEl.innerHTML = "";
+    if (ranks.length === 0) {
+      rankListEl.innerHTML = `<div class="rank-item" style="justify-content:center; color:var(--ink-muted);">${t("rankEmpty")}</div>`;
+    } else {
+      ranks.forEach((r, idx) => {
+        const div = document.createElement("div");
+        div.className = "rank-item" + (idx === 0 ? " top1" : "");
+        div.innerHTML = `<div class="rank-left"><span class="rank-pos">${idx === 0 ? "👑" : idx + 1}</span><span class="rank-name"></span></div><div class="rank-meta"><span class="rank-floor">${Number(r.floor) || 1}F</span><span class="rank-score">${Number(r.score).toLocaleString()}</span></div>`;
+        div.querySelector(".rank-name").textContent = r.name;
+        rankListEl.appendChild(div);
+      });
+    }
+  }
+  function openRankModal() {
+    renderRankList(activeRanks());
+    rankModal.classList.add("open");
+    if (GLOBAL_ON) {
+      // 글로벌 모드: 최신 TOP 10을 서버에서 다시 불러옵니다. 실패하면 로컬 기록으로 폴백.
+      refreshGlobalRanks().then(() => {
+        updateWRBanner();
+        if (rankModal.classList.contains("open")) renderRankList(activeRanks());
+      });
+    }
+  }
+  const CHAP_NAMES = ["입문", "초급", "중급", "상급", "마스터"];
+  function renderChapterPicker() {
+    chapTabs.innerHTML = "";
+    CHAP_NAMES.forEach((cname, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chap-tab" + (idx === currentChap ? " active" : "");
+      b.textContent = cname;
+      b.addEventListener("click", () => {
+        currentChap = idx;
+        renderChapterPicker();
+      });
+      chapTabs.appendChild(b);
+    });
+    stageGrid.innerHTML = "";
+    const start = currentChap * 10 + 1;
+    const end = Math.min(50, start + 9);
+    for (let i = start; i <= end; i++) {
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "stage-tile" + (i === currentStage ? " current" : "");
+      const stars = parseInt(lsGet(`arrow_stars_${i}`, "0"), 10) || 0;
+      btn.innerHTML = `<span>${i}</span><span class="stage-tile-stars">${stars > 0 ? "★".repeat(stars) : ""}</span>`;
+      btn.addEventListener("click", () => { stageModal.classList.remove("open"); loadStage(i, true); });
+      stageGrid.appendChild(btn);
+    }
+  }
+  function openStageModal() {
+    renderChapterPicker();
+    stageModal.classList.add("open");
+  }
+
+  // Events
+  modeEndlessBtn.addEventListener("click", () => { if (!bgmUnlocked) unlockAndPlayBgm(); startEndless(); });
+  modeStageBtn.addEventListener("click", () => { if (!bgmUnlocked) unlockAndPlayBgm(); loadStage(currentStage, false); });
+  modeBattleBtn.addEventListener("click", () => { if (!bgmUnlocked) unlockAndPlayBgm(); startBattle(); });
+  document.querySelectorAll(".diff-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      battleDiff = chip.getAttribute("data-diff") || "easy";
+      document.querySelectorAll(".diff-chip").forEach(c => c.classList.toggle("active", c === chip));
+      if (mode === "battle") startBattle();
+    });
+  });
+  floorBadge.addEventListener("click", () => mode === "stage" ? openStageModal() : openRankModal());
+  document.getElementById("wrBanner").addEventListener("click", openRankModal);
+  document.getElementById("rankBtn").addEventListener("click", openRankModal);
+  document.getElementById("closeRankModal").addEventListener("click", () => rankModal.classList.remove("open"));
+  rankModal.addEventListener("click", (e) => { if (e.target === rankModal) rankModal.classList.remove("open"); });
+
+  document.getElementById("settingsBtn").addEventListener("click", () => {
+    if (!bgmUnlocked) unlockAndPlayBgm();
+    syncSettingsButtons();
+    settingsModal.classList.add("open");
+  });
+  document.getElementById("closeSettingsBtn").addEventListener("click", () => settingsModal.classList.remove("open"));
+  settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) settingsModal.classList.remove("open"); });
+
+  bgmToggleBtn.addEventListener("click", () => {
+    bgmOn = !bgmOn; lsSet("arrow_bgm", bgmOn ? "1" : "0");
+    if (bgmOn) unlockAndPlayBgm(); else bgmAudio.pause();
+    syncSettingsButtons();
+  });
+  bgmVolRange.addEventListener("input", () => {
+    bgmVol = parseInt(bgmVolRange.value, 10) || 0;
+    bgmAudio.volume = bgmVol / 100;
+    lsSet("arrow_bgm_vol", bgmVol);
+  });
+  sfxToggleBtn.addEventListener("click", () => {
+    sfxOn = !sfxOn; lsSet("arrow_sound", sfxOn ? "1" : "0"); syncSettingsButtons();
+  });
+  vibToggleBtn.addEventListener("click", () => {
+    vibOn = !vibOn; lsSet("arrow_vib", vibOn ? "1" : "0"); syncSettingsButtons();
+  });
+
+  document.getElementById("restartTopBtn").addEventListener("click", () => mode === "endless" ? startEndless() : (mode === "battle" ? startBattle() : loadStage(currentStage, false)));
+  restartBtn.addEventListener("click", () => mode === "endless" ? startEndless() : (mode === "battle" ? startBattle() : loadStage(currentStage, false)));
+  hintBtn.addEventListener("click", useHint);
+
+  saveRankBtn.addEventListener("click", async () => {
+    if (rankSavedThisRun || score <= 0) return;
+    rankSavedThisRun = true; saveRankEntry(nickInput.value, score, floor);
+    saveRankBtn.disabled = true; saveRankBtn.textContent = t("done");
+    updateWRBanner(); showToast(t("saved"));
+    if (!GLOBAL_ON) return;
+    // 글로벌 모드: 서버 리더보드에 등록 (실패해도 위의 로컬 저장은 이미 완료됨)
+    const cleanName = (nickInput.value || "money").trim().slice(0, 12) || "money";
+    const ok = await postGlobalScore(cleanName, score, floor);
+    if (ok) {
+      await refreshGlobalRanks();
+      updateWRBanner();
+      showToast(t("savedGlobal"));
+      if (rankModal.classList.contains("open")) renderRankList(activeRanks());
+    } else {
+      showToast(t("savedLocalOnly"));
+    }
+  });
+  document.getElementById("goOpenRankBtn").addEventListener("click", () => {
+    if (!rankSavedThisRun && score > 0) {
+      rankSavedThisRun = true; saveRankEntry(nickInput.value, score, floor); updateWRBanner();
+      if (GLOBAL_ON) {
+        const cleanName = (nickInput.value || "money").trim().slice(0, 12) || "money";
+        postGlobalScore(cleanName, score, floor).then(() => openRankModal());
+        gameOverModal.classList.remove("open");
+        return;
+      }
+    }
+    gameOverModal.classList.remove("open"); openRankModal();
+  });
+  document.getElementById("goRetryBtn").addEventListener("click", () => { gameOverModal.classList.remove("open"); startEndless(); });
+  document.getElementById("closeStageModal").addEventListener("click", () => stageModal.classList.remove("open"));
+  stageModal.addEventListener("click", (e) => { if (e.target === stageModal) stageModal.classList.remove("open"); });
+  document.getElementById("modalRetryBtn").addEventListener("click", () => { resultModal.classList.remove("open"); if (mode === "battle") startBattle(); else loadStage(currentStage, false); });
+  document.getElementById("modalNextBtn").addEventListener("click", () => { resultModal.classList.remove("open"); loadStage(currentStage + 1, true); });
+
+  // === Chat & Emoji ===
+  const EMOJIS = ["🔥", "😂", "😱", "👑", "💪", "👏", "😭", "🎯"];
+  const chatModal = document.getElementById("chatModal");
+  const chatListEl = document.getElementById("chatList");
+  const emojiStripEl = document.getElementById("emojiStrip");
+  const chatInput = document.getElementById("chatInput");
+  const chatSendBtn = document.getElementById("chatSendBtn");
+
+  function loadChats() {
+    const out = [];
+    for (let i = 0; i < 20; i++) {
+      const raw = lsGet(`arrow_chat_${i}`, "");
+      if (!raw) continue;
+      try { const o = JSON.parse(raw); if (o && o.text) out.push(o); } catch {}
+    }
+    out.sort((a, b) => (a.at || 0) - (b.at || 0));
+    return out;
+  }
+
+  async function pushChat(text, isEmoji = false) {
+    const clean = String(text || "").trim().slice(0, 80);
+    if (!clean) return;
+    const nick = (lsGet("arrow_nick", "money") || "money").trim().slice(0, 12) || "money";
+    const entry = { name: nick, text: clean, emoji: isEmoji, at: Date.now() };
+    // 로컬 기록에도 항상 남겨서 오프라인 폴백에 사용
+    const list = loadChats();
+    list.push(entry);
+    const trimmed = list.slice(-20);
+    trimmed.forEach((m, idx) => lsSet(`arrow_chat_${idx}`, JSON.stringify(m)));
+    if (GLOBAL_ON) {
+      if (Array.isArray(globalChats)) {
+        globalChats = globalChats.concat([entry]).slice(-20);
+        renderChatList();
+      }
+      const ok = await postGlobalChat(nick, clean, isEmoji);
+      if (ok) await refreshGlobalChats();
+      renderChatList();
+      return;
+    }
+    renderChatList();
+  }
+
+  function renderChatList() {
+    const list = activeChats();
+    chatListEl.innerHTML = "";
+    if (list.length === 0) {
+      chatListEl.innerHTML = `<div style="text-align:center; color:var(--ink-muted); font-size:13px; padding:18px 0;">${t("chatEmpty")}</div>`;
+      return;
+    }
+    list.forEach(m => {
+      const box = document.createElement("div");
+      box.className = "chat-msg";
+      const tm = m.at ? new Date(m.at).toTimeString().slice(0, 5) : "";
+      box.innerHTML = `<div class="chat-msg-head"><span class="cn"></span><span>${tm}</span></div><div class="chat-msg-body${m.emoji ? " emoji-only" : ""}"></div>`;
+      box.querySelector(".cn").textContent = m.name || "money";
+      box.querySelector(".chat-msg-body").textContent = m.text;
+      chatListEl.appendChild(box);
+    });
+    chatListEl.scrollTop = chatListEl.scrollHeight;
+  }
+
+  EMOJIS.forEach(em => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "emoji-btn";
+    b.textContent = em;
+    b.addEventListener("click", () => {
+      if (!bgmUnlocked) unlockAndPlayBgm();
+      pushChat(em, true);
+    });
+    emojiStripEl.appendChild(b);
+  });
+
+  function closeChat() {
+    chatModal.classList.remove("open");
+    if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
+  }
+  let chatRefreshing = false;
+  async function refreshChatModal() {
+    if (chatRefreshing) return;
+    chatRefreshing = true;
+    try {
+      if (GLOBAL_ON) await refreshGlobalChats();
+      if (chatModal.classList.contains("open")) renderChatList();
+    } finally {
+      chatRefreshing = false;
+    }
+  }
+  document.getElementById("chatBtn").addEventListener("click", () => {
+    if (!bgmUnlocked) unlockAndPlayBgm();
+    renderChatList();
+    chatModal.classList.add("open");
+    if (GLOBAL_ON) {
+      refreshChatModal();
+      if (chatPollTimer) clearInterval(chatPollTimer);
+      chatPollTimer = setInterval(refreshChatModal, 5000); // 가벼운 REST 폴링(5초)
+    }
+  });
+  document.getElementById("closeChatModal").addEventListener("click", closeChat);
+  chatModal.addEventListener("click", (e) => { if (e.target === chatModal) closeChat(); });
+  chatSendBtn.addEventListener("click", () => {
+    if (!chatInput.value.trim()) return;
+    pushChat(chatInput.value, false);
+    chatInput.value = "";
+  });
+  chatInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      chatSendBtn.click();
+    }
+  });
+
+  // === First-run Terms & Consent ===
+  const termsModal = document.getElementById("termsModal");
+  const chkAll = document.getElementById("chkAll");
+  const chkReq1 = document.getElementById("chkReq1");
+  const chkReq2 = document.getElementById("chkReq2");
+  const acceptTermsBtn = document.getElementById("acceptTermsBtn");
+
+  function syncTermsBtn() {
+    const both = chkReq1.checked && chkReq2.checked;
+    chkAll.checked = both;
+    acceptTermsBtn.disabled = !both;
+  }
+  chkAll.addEventListener("change", () => {
+    chkReq1.checked = chkAll.checked;
+    chkReq2.checked = chkAll.checked;
+    syncTermsBtn();
+  });
+  chkReq1.addEventListener("change", syncTermsBtn);
+  chkReq2.addEventListener("change", syncTermsBtn);
+  const howtoModal = document.getElementById("howtoModal");
+  acceptTermsBtn.addEventListener("click", () => {
+    if (!(chkReq1.checked && chkReq2.checked)) return;
+    lsSet("arrow_terms_ok", "1");
+    termsModal.classList.remove("open");
+    unlockAndPlayBgm();
+    if (lsGet("arrow_howto_ok", "0") !== "1") {
+      howtoModal.classList.add("open");
+    }
+  });
+  const authModal = document.getElementById("authModal");
+  document.getElementById("closeHowtoBtn").addEventListener("click", () => {
+    lsSet("arrow_howto_ok", "1");
+    howtoModal.classList.remove("open");
+    if (!lsGet("arrow_login_type", "")) authModal.classList.add("open");
+  });
+  document.getElementById("loginGuestBtn").addEventListener("click", () => {
+    lsSet("arrow_login_type", "guest");
+    authModal.classList.remove("open");
+    showToast("게스트로 시작! 언제든 연동 가능");
+  });
+  ["loginGoogleBtn", "loginAppleBtn", "loginKakaoBtn"].forEach(id => {
+    document.getElementById(id).addEventListener("click", () => {
+      showToast("외부 웹 배포(Supabase Auth) 연결 후 작동해!");
+    });
+  });
+  document.getElementById("openAuthFromSettings").addEventListener("click", () => {
+    settingsModal.classList.remove("open");
+    authModal.classList.add("open");
+  });
+  document.getElementById("openHowtoFromSettings").addEventListener("click", () => {
+    settingsModal.classList.remove("open");
+    howtoModal.classList.add("open");
+  });
+  document.getElementById("reopenTermsBtn").addEventListener("click", () => {
+    settingsModal.classList.remove("open");
+    chkReq1.checked = lsGet("arrow_terms_ok", "0") === "1";
+    chkReq2.checked = lsGet("arrow_terms_ok", "0") === "1";
+    syncTermsBtn();
+    termsModal.classList.add("open");
+  });
+
+  // === Gems, Themes & Shop ===
+  const THEMES = [
+    { id: "classic", name: "클래식 세라믹", price: 0, colors: ["#ECE8DF", "#FAF7F2", "#E65C4F"] },
+    { id: "mint", name: "민트 브리즈", price: 40, colors: ["#DFF2EC", "#F3FBF8", "#1C9688"] },
+    { id: "sunset", name: "선셋 피치", price: 60, colors: ["#FBE4D8", "#FFF5EE", "#E65C4F"] },
+    { id: "neon", name: "미드나잇 네온", price: 80, colors: ["#0D111A", "#151C2B", "#2AD6B8"] },
+    { id: "royal", name: "로열 골드", price: 120, colors: ["#12172B", "#1B223D", "#D9B45A"] }
+  ];
+
+  let gems = parseInt(lsGet("arrow_gems", "120"), 10);
+  if (Number.isNaN(gems)) gems = 120;
+  let activeTheme = lsGet("arrow_theme", "classic");
+
+  function isThemeOwned(id) {
+    if (id === "classic") return true;
+    return lsGet(`arrow_theme_owned_${id}`, "0") === "1";
+  }
+  function applyTheme(id) {
+    activeTheme = id;
+    if (id === "classic") document.body.removeAttribute("data-theme");
+    else document.body.setAttribute("data-theme", id);
+  }
+  function updateGemUI() {
+    document.getElementById("gemPill").textContent = `💎 ${gems.toLocaleString()}`;
+    document.getElementById("shopGemCount").textContent = `💎 ${gems.toLocaleString()}`;
+    const reviveBtn = document.getElementById("reviveBtn");
+    if (reviveBtn) reviveBtn.disabled = gems < 20;
+  }
+
+  const shopModal = document.getElementById("shopModal");
+  const themeGrid = document.getElementById("themeGrid");
+
+  function renderShop() {
+    updateGemUI();
+    themeGrid.innerHTML = "";
+    THEMES.forEach(th => {
+      const owned = isThemeOwned(th.id);
+      const equipped = activeTheme === th.id;
+      const card = document.createElement("div");
+      card.className = "theme-card" + (equipped ? " active" : "");
+      card.innerHTML = `
+        <div class="theme-swatch-row">
+          ${th.colors.map(c => `<span class="theme-dot" style="background:${c}"></span>`).join("")}
+        </div>
+        <div class="theme-name">${th.name}</div>
+        <button type="button" class="shop-buy-btn${equipped ? " equipped" : ""}">
+          ${equipped ? "사용 중" : (owned ? "적용하기" : `${th.price}💎`)}
+        </button>`;
+      card.querySelector("button").addEventListener("click", () => {
+        if (!bgmUnlocked) unlockAndPlayBgm();
+        if (equipped) return;
+        if (owned) {
+          applyTheme(th.id);
+          lsSet("arrow_theme", th.id);
+          playClickSound(); buzz(10);
+          renderShop();
+          showToast(`${th.name} 적용!`);
+        } else {
+          if (gems < th.price) { showToast("보석이 부족해!"); return; }
+          gems -= th.price;
+          lsSet("arrow_gems", gems);
+          lsSet(`arrow_theme_owned_${th.id}`, "1");
+          applyTheme(th.id);
+          lsSet("arrow_theme", th.id);
+          playBuySound(); buzz([15, 20, 15]);
+          renderShop();
+          showToast(`${th.name} 구매 & 적용!`);
+        }
+      });
+      themeGrid.appendChild(card);
+    });
+  }
+
+  document.getElementById("shopBtn").addEventListener("click", () => {
+    if (!bgmUnlocked) unlockAndPlayBgm();
+    playClickSound();
+    renderShop();
+    shopModal.classList.add("open");
+  });
+  document.getElementById("closeShopModal").addEventListener("click", () => shopModal.classList.remove("open"));
+  shopModal.addEventListener("click", (e) => { if (e.target === shopModal) shopModal.classList.remove("open"); });
+
+  document.getElementById("buyHintPackBtn").addEventListener("click", () => {
+    if (!bgmUnlocked) unlockAndPlayBgm();
+    if (gems < 15) { showToast("보석이 부족해!"); return; }
+    gems -= 15; hintsLeft += 3;
+    lsSet("arrow_gems", gems);
+    playBuySound(); buzz(14);
+    updateGemUI(); updateHUD(false);
+    showToast("힌트 +3 충전 완료!");
+  });
+
+  document.getElementById("buyHeartBtn").addEventListener("click", () => {
+    if (!bgmUnlocked) unlockAndPlayBgm();
+    if (hearts >= 3) { showToast("하트가 이미 가득 찼어!"); return; }
+    if (gems < 12) { showToast("보석이 부족해!"); return; }
+    gems -= 12; hearts = Math.min(3, hearts + 1);
+    lsSet("arrow_gems", gems);
+    playBuySound(); buzz(14);
+    updateGemUI(); updateHUD(false);
+    showToast("하트 +1 회복!");
+  });
+
+  document.querySelectorAll(".gem-pack").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (!bgmUnlocked) unlockAndPlayBgm();
+      const add = parseInt(btn.getAttribute("data-gems"), 10) || 0;
+      gems += add;
+      lsSet("arrow_gems", gems);
+      playBuySound(); buzz([12, 18, 12]);
+      updateGemUI();
+      showToast(`테스트 충전 +${add.toLocaleString()}💎`);
+    });
+  });
+
+  document.getElementById("reviveBtn").addEventListener("click", () => {
+    if (gems < 20) { showToast("보석이 부족해!"); return; }
+    gems -= 20;
+    lsSet("arrow_gems", gems);
+    hearts = 3;
+    timeLeft = Math.max(timeLeft, timeMax * 0.65);
+    gameOverShown = false;
+    gameOverModal.classList.remove("open");
+    playBuySound(); buzz([18, 22, 18]);
+    updateGemUI();
+    updateHUD(false);
+    if (mode === "endless") {
+      timerStarted = true;
+      startTimerLoop();
+    }
+    showToast("부활 성공! 계속 달려!");
+  });
+
+  // === Daily Challenge, Check-in, Missions & Share Card ===
+  function startDaily() {
+    mode = "daily"; stopTimer(); stopBattle(); setDangerVisual(false, 100);
+    feverTimer = 0; feverBanner.classList.remove("show"); boardCard.classList.remove("fever-border");
+    gameOverShown = false; combo = 0; hearts = 3; hintsLeft = 3; hintedId = null; busyIds.clear();
+    const seedNum = parseInt(todayKey(), 10) || 20261226;
+    const rng = mulberry32(seedNum);
+    const size = 7;
+    const occ = new Set(), placed = [];
+    let fails = 0;
+    while (placed.length < 18 && fails < size * size * 10) {
+      const hx = Math.floor(rng() * size), hy = Math.floor(rng() * size), hKey = `${hx},${hy}`;
+      if (occ.has(hKey)) { fails++; continue; }
+      let chosenDir = null;
+      for (const dk of shuffle(DIR_KEYS.slice(), rng)) {
+        if (rayClear([hx, hy], DIRS[dk], occ, size)) { chosenDir = DIRS[dk]; break; }
+      }
+      if (!chosenDir) { fails++; continue; }
+      const forbidden = new Set(rayCells([hx, hy], chosenDir, size).map(p => `${p[0]},${p[1]}`));
+      const cells = [[hx, hy]], localSet = new Set([hKey]);
+      let curX = hx, curY = hy;
+      const desiredLen = 2 + Math.floor(rng() * 3);
+      const bx = hx - chosenDir[0], by = hy - chosenDir[1], bKey = `${bx},${by}`;
+      if (bx >= 0 && bx < size && by >= 0 && by < size && !occ.has(bKey) && !forbidden.has(bKey)) {
+        cells.push([bx, by]); localSet.add(bKey); curX = bx; curY = by;
+      }
+      while (cells.length < desiredLen) {
+        let moved = false;
+        for (const [nx, ny] of shuffle([[1,0],[-1,0],[0,1],[0,-1]], rng)) {
+          const tx = curX + nx, ty = curY + ny, tk = `${tx},${ty}`;
+          if (tx < 0 || tx >= size || ty < 0 || ty >= size) continue;
+          if (occ.has(tk) || localSet.has(tk) || forbidden.has(tk)) continue;
+          cells.push([tx, ty]); localSet.add(tk); curX = tx; curY = ty; moved = true; break;
+        }
+        if (!moved) break;
+      }
+      for (const k of localSet) occ.add(k);
+      const r = rng();
+      const special = r < 0.16 ? "ice" : (r < 0.30 ? "gold" : null);
+      placed.push({ id: placed.length + 1, cells, dir: chosenDir, special, iceHp: special === "ice" ? 2 : 1, color: special === "gold" ? "#E59B0B" : (special === "ice" ? "#3B9EE3" : PALETTE[placed.length % PALETTE.length]) });
+    }
+    levelData = { size, arrows: placed };
+    activeArrows = placed.map(a => ({ ...a }));
+    renderBoard(); updateHUD(false);
+    floorBadge.textContent = `DAILY ${todayKey().slice(4)}`;
+    showToast("📅 오늘의 공통 챌린지 보드!");
+  }
+  function onDailyClear() {
+    playClearSound(); spawnFloorConfetti();
+    const k = `arrow_daily_done_${todayKey()}`;
+    const already = lsGet(k, "0") === "1";
+    if (!already) { lsSet(k, "1"); gems += 15; lsSet("arrow_gems", gems); updateGemUI(); }
+    resultStars.innerHTML = "";
+    resultTitle.textContent = "📅 데일리 클리어!";
+    resultSub.textContent = already ? "오늘 이미 클리어했어! 내일 새 보드 열려." : "첫 클리어 보상 +15💎 지급!";
+    modalNextBtn.style.display = "none";
+    resultModal.classList.add("open");
+  }
+
+  // Daily Missions
+  const MISSIONS = [
+    { key: "escapes", label: "화살표 20개 탈출", goal: 20, reward: 10 },
+    { key: "floors", label: "무한 모드 3층 돌파", goal: 3, reward: 15 },
+    { key: "wins", label: "1v1 AI 대결 1승", goal: 1, reward: 15 }
+  ];
+  function addMissionProgress(key, delta) {
+    const sk = `arrow_m_${todayKey()}_${key}`;
+    const cur = parseInt(lsGet(sk, "0"), 10) || 0;
+    lsSet(sk, cur + delta);
+  }
+  const CHECKIN_REWARDS = [10, 10, 15, 15, 20, 20, 30];
+  const questModal = document.getElementById("questModal");
+  function renderQuestModal() {
+    const tk = todayKey();
+    const lastDay = lsGet("arrow_checkin_last", "");
+    const streak = parseInt(lsGet("arrow_checkin_streak", "0"), 10) || 0;
+    const claimedToday = lastDay === tk;
+    const grid = document.getElementById("checkinGrid");
+    grid.innerHTML = "";
+    CHECKIN_REWARDS.forEach((rw, i) => {
+      const d = document.createElement("div");
+      const done = i < (streak % 7) || (claimedToday && streak > 0 && i === ((streak - 1) % 7));
+      d.className = "checkin-day" + (done ? " done" : (!claimedToday && i === (streak % 7) ? " today" : ""));
+      d.innerHTML = `D${i + 1}<br>+${rw}💎`;
+      grid.appendChild(d);
+    });
+    const cb = document.getElementById("claimCheckinBtn");
+    cb.disabled = claimedToday;
+    cb.textContent = claimedToday ? "오늘 출석 완료!" : `오늘 출석 +${CHECKIN_REWARDS[streak % 7]}💎 받기`;
+
+    const ml = document.getElementById("missionList");
+    ml.innerHTML = "";
+    MISSIONS.forEach(m => {
+      const prog = Math.min(m.goal, parseInt(lsGet(`arrow_m_${tk}_${m.key}`, "0"), 10) || 0);
+      const claimed = lsGet(`arrow_mc_${tk}_${m.key}`, "0") === "1";
+      const pct = Math.round((prog / m.goal) * 100);
+      const row = document.createElement("div");
+      row.className = "shop-item-row";
+      row.innerHTML = `<div style="flex:1;"><div class="shop-item-title">${m.label} (${prog}/${m.goal})</div><div class="mission-bar-track"><div class="mission-bar-fill" style="width:${pct}%"></div></div></div><button type="button" class="shop-buy-btn${claimed ? " equipped" : ""}" style="padding:0 11px;">${claimed ? "완료" : `+${m.reward}💎`}</button>`;
+      const b = row.querySelector("button");
+      b.disabled = claimed || prog < m.goal;
+      b.addEventListener("click", () => {
+        if (claimed || prog < m.goal) return;
+        lsSet(`arrow_mc_${tk}_${m.key}`, "1");
+        gems += m.reward; lsSet("arrow_gems", gems); updateGemUI();
+        playBuySound(); buzz(15);
+        showToast(`미션 보상 +${m.reward}💎!`);
+        renderQuestModal();
+      });
+      ml.appendChild(row);
+    });
+  }
+  document.getElementById("dailyBtn").addEventListener("click", () => { if (!bgmUnlocked) unlockAndPlayBgm(); startDaily(); });
+  document.getElementById("questBtn").addEventListener("click", () => { if (!bgmUnlocked) unlockAndPlayBgm(); renderQuestModal(); questModal.classList.add("open"); });
+  document.getElementById("closeQuestModal").addEventListener("click", () => questModal.classList.remove("open"));
+  questModal.addEventListener("click", (e) => { if (e.target === questModal) questModal.classList.remove("open"); });
+  document.getElementById("claimCheckinBtn").addEventListener("click", () => {
+    const tk = todayKey();
+    if (lsGet("arrow_checkin_last", "") === tk) return;
+    const streak = (parseInt(lsGet("arrow_checkin_streak", "0"), 10) || 0) + 1;
+    const rw = CHECKIN_REWARDS[(streak - 1) % 7];
+    lsSet("arrow_checkin_last", tk);
+    lsSet("arrow_checkin_streak", streak);
+    gems += rw; lsSet("arrow_gems", gems); updateGemUI();
+    playBuySound(); buzz([16, 20, 16]);
+    showToast(`출석 완료! +${rw}💎`);
+    renderQuestModal();
+  });
+
+  // Share Result Card (Canvas -> downloadable PNG via share sheet)
+  document.getElementById("shareCardBtn").addEventListener("click", () => {
+    const c = document.createElement("canvas");
+    c.width = 720; c.height = 900;
+    const ctx = c.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 720, 900);
+    grad.addColorStop(0, "#1B223D"); grad.addColorStop(1, "#0E1220");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 720, 900);
+    ctx.strokeStyle = "#F2B705"; ctx.lineWidth = 8; ctx.strokeRect(36, 36, 648, 828);
+    ctx.fillStyle = "#F2B705"; ctx.font = "bold 36px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("ARROW ESCAPE · 화살표 탈출", 360, 140);
+    ctx.fillStyle = "#FFFFFF"; ctx.font = "bold 116px sans-serif";
+    ctx.fillText(score.toLocaleString(), 360, 390);
+    ctx.fillStyle = "#9AA2B2"; ctx.font = "bold 32px sans-serif";
+    ctx.fillText(`도달 ${floor}F · 최대 콤보 ×${Math.max(1, maxCombo)}`, 360, 470);
+    ctx.fillStyle = "#1D9A8C"; ctx.font = "bold 40px sans-serif";
+    ctx.fillText(`닉네임: ${lsGet("arrow_nick", "money")}`, 360, 590);
+    ctx.fillStyle = "#D9B45A"; ctx.font = "28px sans-serif";
+    ctx.fillText(`내 최고 기록: ${bestScore.toLocaleString()}점`, 360, 670);
+    ctx.fillStyle = "#6E737D"; ctx.font = "24px sans-serif";
+    ctx.fillText(todayKey(), 360, 790);
+    c.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `arrow-escape-${score}.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast("공유 카드 이미지 생성!");
+    }, "image/png");
+  });
+
+  // Init
+  applyTheme(activeTheme);
+  applyI18n();
+  updateGemUI();
+  syncSettingsButtons();
+  startEndless();
+  // 글로벌 모드(config.js 설정 시)면 서버에서 WR/TOP 10을 미리 불러옵니다.
+  if (GLOBAL_ON) {
+    refreshGlobalRanks().then(() => updateWRBanner());
+  }
+  if (lsGet("arrow_terms_ok", "0") !== "1") {
+    termsModal.classList.add("open");
+  } else if (lsGet("arrow_howto_ok", "0") !== "1") {
+    howtoModal.classList.add("open");
+  }
+})();
+</script>
+</body>
+</html>
