@@ -1134,6 +1134,80 @@
     padding: 0;
   }
   .emoji-btn:active { transform: scale(0.88); }
+/* Map shape selector */
+.map-shape-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.map-chip {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.map-chip:active { transform: scale(0.94); }
+.map-chip.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  box-shadow: 0 2px 8px rgba(36, 179, 162, 0.35);
+}
+
+/* Result screen effects */
+@keyframes rankPop {
+  0% { transform: scale(0.2) rotate(-12deg); opacity: 0; }
+  65% { transform: scale(1.18) rotate(3deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes scoreGlowPop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.14); text-shadow: 0 0 22px rgba(242, 183, 5, 0.7); }
+  100% { transform: scale(1); }
+}
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #fff;
+  margin: 0 auto 8px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+  animation: rankPop 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.3) both;
+}
+.rank-badge.splus { background: linear-gradient(135deg, #FF4D6D, #F59E0B, #FDE047); color: #241900; }
+.rank-badge.s { background: linear-gradient(135deg, #F59E0B, #EF4444); }
+.rank-badge.a { background: linear-gradient(135deg, #8B5CF6, #3B82F6); }
+.rank-badge.b { background: linear-gradient(135deg, #10B981, #14B8A6); }
+.rank-badge.c { background: linear-gradient(135deg, #64748B, #94A3B8); }
+.big-score.roll-done { animation: scoreGlowPop 0.36s ease; }
+.go-stat-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+.go-stat-pill {
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.06);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+}
 </style>
 </head>
 <body>
@@ -1183,6 +1257,13 @@
     <button type="button" class="mode-tab active" id="modeEndlessBtn">무한 랭킹</button>
     <button type="button" class="mode-tab" id="modeStageBtn">스테이지</button>
     <button type="button" class="mode-tab" id="modeBattleBtn">⚔️ 1v1 대결</button>
+  </div>
+
+  <div class="map-shape-bar" id="mapShapeBar" role="group" aria-label="맵 형태 선택">
+    <button type="button" class="map-chip active" data-shape="classic">⬜ 클래식</button>
+    <button type="button" class="map-chip" data-shape="diamond">🔷 다이아</button>
+    <button type="button" class="map-chip" data-shape="cross">✚ 십자형</button>
+    <button type="button" class="map-chip" data-shape="donut">⭕ 도넛</button>
   </div>
 
   <!-- 1v1 Battle HUD -->
@@ -1371,8 +1452,10 @@
 <div class="modal-backdrop" id="gameOverModal">
   <div class="modal-sheet">
     <h2 class="modal-title" id="goTitle">게임 오버</h2>
+    <div id="goRankBadgeWrap"></div>
     <div class="big-score" id="goScore">0</div>
     <div id="goNewBestWrap"></div>
+    <div class="go-stat-row" id="goStatRow"></div>
     <p class="modal-sub" id="goSub"></p>
     <div class="nick-row">
       <input type="text" class="nick-input" id="nickInput" maxlength="12" placeholder="money">
@@ -1830,18 +1913,37 @@
     if (level <= 40) return { size: 8, minArrows: 17, maxLen: 5, targetArrows: 19 + (level % 6), seed };
     return { size: 9, minArrows: 21, maxLen: 6, targetArrows: Math.min(30, 23 + (level % 7)), seed };
   }
+  function isCellInShape(x, y, size, shape) {
+    if (!shape || shape === "classic") return true;
+    const mid = (size - 1) / 2;
+    if (shape === "diamond") {
+      return Math.abs(x - mid) + Math.abs(y - mid) <= mid + 0.35;
+    }
+    if (shape === "cross") {
+      const arm = size >= 7 ? 1.5 : 1.05;
+      return Math.abs(x - mid) <= arm || Math.abs(y - mid) <= arm;
+    }
+    if (shape === "donut") {
+      if (size <= 5) return !(Math.abs(x - mid) < 0.6 && Math.abs(y - mid) < 0.6);
+      const r = size >= 8 ? 1.15 : 0.75;
+      return !(Math.abs(x - mid) <= r && Math.abs(y - mid) <= r);
+    }
+    return true;
+  }
   function generateLevel(level, isEndless) {
     const cfg = stageConfig(level, isEndless);
-    const { size, maxLen, targetArrows, seed } = cfg;
+    const shape = typeof mapShape === "string" ? mapShape : "classic";
+    const size = shape === "classic" ? cfg.size : Math.max(shape === "donut" ? 6 : 5, cfg.size);
+    const { maxLen, targetArrows, seed } = cfg;
     const rng = mulberry32(seed);
     let bestArrows = [];
     for (let attempt = 0; attempt < 25; attempt++) {
       const occ = new Set(), placed = [];
       let fails = 0;
-      while (placed.length < targetArrows && fails < size * size * 8) {
+      while (placed.length < targetArrows && fails < size * size * 10) {
         const hx = Math.floor(rng() * size), hy = Math.floor(rng() * size);
         const hKey = `${hx},${hy}`;
-        if (occ.has(hKey)) { fails++; continue; }
+        if (!isCellInShape(hx, hy, size, shape) || occ.has(hKey)) { fails++; continue; }
         let chosenDir = null;
         for (const dk of shuffle(DIR_KEYS.slice(), rng)) {
           if (rayClear([hx, hy], DIRS[dk], occ, size)) { chosenDir = DIRS[dk]; break; }
@@ -1853,7 +1955,7 @@
         let curX = hx, curY = hy;
         if (desiredLen >= 2) {
           const bx = hx - chosenDir[0], by = hy - chosenDir[1], bKey = `${bx},${by}`;
-          if (bx >= 0 && bx < size && by >= 0 && by < size && !occ.has(bKey) && !forbidden.has(bKey)) {
+          if (bx >= 0 && bx < size && by >= 0 && by < size && isCellInShape(bx, by, size, shape) && !occ.has(bKey) && !forbidden.has(bKey)) {
             cells.push([bx, by]); localSet.add(bKey); curX = bx; curY = by;
           }
         }
@@ -1862,7 +1964,7 @@
           for (const [nx, ny] of shuffle([[1,0],[-1,0],[0,1],[0,-1]], rng)) {
             const tx = curX + nx, ty = curY + ny, tk = `${tx},${ty}`;
             if (tx < 0 || tx >= size || ty < 0 || ty >= size) continue;
-            if (occ.has(tk) || localSet.has(tk) || forbidden.has(tk)) continue;
+            if (!isCellInShape(tx, ty, size, shape) || occ.has(tk) || localSet.has(tk) || forbidden.has(tk)) continue;
             cells.push([tx, ty]); localSet.add(tk); curX = tx; curY = ty; moved = true; break;
           }
           if (!moved) break;
@@ -1884,9 +1986,9 @@
         });
       }
       if (placed.length > bestArrows.length) bestArrows = placed;
-      if (placed.length >= cfg.minArrows) break;
+      if (placed.length >= Math.min(cfg.minArrows, bestArrows.length + 1)) break;
     }
-    return { size, arrows: bestArrows };
+    return { size, shape, arrows: bestArrows };
   }
   function findBlocker(arrow, activeArrows, size) {
     const occMap = new Map();
@@ -2176,6 +2278,7 @@
 
   // State
   let mode = "endless";
+  let mapShape = lsGet("arrow_map_shape", "classic");
   let currentStage = Math.max(1, parseInt(lsGet("arrow_current_stage", "1"), 10) || 1);
   let floor = 1, score = 0, bestScore = parseInt(lsGet("arrow_best_score", "0"), 10) || 0;
   let maxCombo = 0, combo = 0, hearts = 3, hintsLeft = 3;
@@ -2581,10 +2684,11 @@
 
   function renderBoard() {
     svg.innerHTML = "";
-    const size = levelData.size, m = gridMetrics(size), dotGroup = el("g");
+    const size = levelData.size, shape = levelData.shape || "classic", m = gridMetrics(size), dotGroup = el("g");
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      if (!isCellInShape(x, y, size, shape)) continue;
       const [cx, cy] = cellCenter(x, y, m);
-      dotGroup.appendChild(el("circle", { cx, cy, r: Math.max(2.2, m.step * 0.055), fill: "var(--slot-dot)" }));
+      dotGroup.appendChild(el("circle", { cx, cy, r: Math.max(2.4, m.step * 0.062), fill: "var(--slot-dot)" }));
     }
     svg.appendChild(dotGroup);
     for (const arrow of activeArrows) svg.appendChild(buildArrowElement(arrow, size));
@@ -2747,19 +2851,54 @@
     spawnFloorConfetti();
   }
 
+  function getScoreRank(s) {
+    if (s >= 2000) return { label: "RANK S+", cls: "splus" };
+    if (s >= 1000) return { label: "RANK S", cls: "s" };
+    if (s >= 500) return { label: "RANK A", cls: "a" };
+    if (s >= 200) return { label: "RANK B", cls: "b" };
+    return { label: "RANK C", cls: "c" };
+  }
+  function animateGoScore(target) {
+    goScore.classList.remove("roll-done");
+    if (target <= 0) { goScore.textContent = "0"; return; }
+    const start = performance.now(), dur = 680;
+    function tick(now) {
+      const p = Math.min(1, (now - start) / dur);
+      const ease = 1 - Math.pow(1 - p, 3);
+      goScore.textContent = Math.round(target * ease).toLocaleString();
+      if (p < 1) requestAnimationFrame(tick);
+      else {
+        goScore.textContent = target.toLocaleString();
+        goScore.classList.add("roll-done");
+      }
+    }
+    requestAnimationFrame(tick);
+  }
   function triggerGameOver(reason) {
     if (gameOverShown) return;
     gameOverShown = true; rankSavedThisRun = false;
     stopTimer(); setDangerVisual(false, 100);
     const isNewBest = score > bestScore && score > 0;
     if (isNewBest) { bestScore = score; lsSet("arrow_best_score", bestScore); updateWRBanner(); }
+    const rank = getScoreRank(score);
+    const badgeWrap = document.getElementById("goRankBadgeWrap");
+    if (badgeWrap) badgeWrap.innerHTML = `<span class="rank-badge ${rank.cls}">${rank.label}</span>`;
+    const statRow = document.getElementById("goStatRow");
+    if (statRow) {
+      const shapeName = { classic: "클래식", diamond: "다이아", cross: "십자형", donut: "도넛" }[mapShape] || "클래식";
+      statRow.innerHTML = `<span class="go-stat-pill">🏁 ${floor}F</span><span class="go-stat-pill">🔥 ${Math.max(1, maxCombo)}콤보</span><span class="go-stat-pill">🗺️ ${shapeName}</span>`;
+    }
     document.getElementById("goTitle").textContent = reason;
-    goScore.textContent = score.toLocaleString();
     goNewBestWrap.innerHTML = isNewBest ? `<span class="new-best-tag">${t("newBest")}</span>` : "";
     goSub.textContent = t("goSub", { f: floor, c: Math.max(1, maxCombo) });
     nickInput.value = lsGet("arrow_nick", "money");
     saveRankBtn.disabled = score <= 0; saveRankBtn.textContent = t("register");
     gameOverModal.classList.add("open"); updateHUD(false);
+    animateGoScore(score);
+    if (isNewBest || score >= 500) {
+      spawnFloorConfetti();
+      if (isNewBest) setTimeout(spawnFloorConfetti, 260);
+    }
   }
 
   function onStageClear() {
@@ -2915,6 +3054,29 @@
     renderChapterPicker();
     stageModal.classList.add("open");
   }
+
+  // Map shape selector
+  function syncMapChips() {
+    document.querySelectorAll(".map-chip").forEach(c => {
+      c.classList.toggle("active", c.getAttribute("data-shape") === mapShape);
+    });
+  }
+  syncMapChips();
+  document.querySelectorAll(".map-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      if (!bgmUnlocked) unlockAndPlayBgm();
+      const s = chip.getAttribute("data-shape") || "classic";
+      if (s === mapShape) return;
+      mapShape = s;
+      lsSet("arrow_map_shape", mapShape);
+      syncMapChips();
+      buzz(10);
+      if (mode === "endless") startEndless();
+      else if (mode === "stage") loadStage(currentStage, false);
+      else startBattle();
+      showToast(`🗺️ ${chip.textContent.trim()} 맵 적용!`);
+    });
+  });
 
   // Events
   modeEndlessBtn.addEventListener("click", () => { if (!bgmUnlocked) unlockAndPlayBgm(); startEndless(); });
