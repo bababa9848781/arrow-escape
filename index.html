@@ -1138,13 +1138,19 @@
 .map-shape-bar {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 5px;
   margin-bottom: 8px;
-  flex-wrap: wrap;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  padding: 2px 2px 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
+.map-shape-bar::-webkit-scrollbar { display: none; }
 .map-chip {
-  height: 26px;
+  flex: 0 0 auto;
+  height: 28px;
   padding: 0 10px;
   border-radius: 999px;
   border: 1px solid var(--card-border);
@@ -1153,7 +1159,8 @@
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
-  transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+  transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
 .map-chip:active { transform: scale(0.94); }
 .map-chip.active {
@@ -1161,6 +1168,15 @@
   color: #fff;
   border-color: var(--accent);
   box-shadow: 0 2px 8px rgba(36, 179, 162, 0.35);
+}
+.map-chip.locked {
+  opacity: 0.6;
+  border-style: dashed;
+  background: rgba(100, 116, 139, 0.08);
+  color: var(--ink-muted);
+}
+.map-chip.just-unlocked {
+  animation: rankPop 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.3);
 }
 
 /* Result screen effects */
@@ -1261,9 +1277,13 @@
 
   <div class="map-shape-bar" id="mapShapeBar" role="group" aria-label="맵 형태 선택">
     <button type="button" class="map-chip active" data-shape="classic">⬜ 클래식</button>
-    <button type="button" class="map-chip" data-shape="diamond">🔷 다이아</button>
-    <button type="button" class="map-chip" data-shape="cross">✚ 십자형</button>
-    <button type="button" class="map-chip" data-shape="donut">⭕ 도넛</button>
+    <button type="button" class="map-chip locked" data-shape="diamond">🔒 다이아</button>
+    <button type="button" class="map-chip locked" data-shape="cross">🔒 십자형</button>
+    <button type="button" class="map-chip locked" data-shape="donut">🔒 도넛</button>
+    <button type="button" class="map-chip locked" data-shape="heart">🔒 하트</button>
+    <button type="button" class="map-chip locked" data-shape="star">🔒 별</button>
+    <button type="button" class="map-chip locked" data-shape="hourglass">🔒 모래시계</button>
+    <button type="button" class="map-chip locked" data-shape="castle">🔒 성채</button>
   </div>
 
   <!-- 1v1 Battle HUD -->
@@ -1913,27 +1933,91 @@
     if (level <= 40) return { size: 8, minArrows: 17, maxLen: 5, targetArrows: 19 + (level % 6), seed };
     return { size: 9, minArrows: 21, maxLen: 6, targetArrows: Math.min(30, 23 + (level % 7)), seed };
   }
+  const MAP_LIST = [
+    { id: "classic",   name: "클래식",   icon: "⬜", minSize: 4, reqPrev: null,        reqClears: 0,  reqScore: 0 },
+    { id: "diamond",   name: "다이아",   icon: "🔷", minSize: 5, reqPrev: "classic",   reqClears: 5,  reqScore: 300 },
+    { id: "cross",     name: "십자형",   icon: "✚",  minSize: 5, reqPrev: "diamond",   reqClears: 5,  reqScore: 600 },
+    { id: "donut",     name: "도넛",     icon: "⭕", minSize: 6, reqPrev: "cross",     reqClears: 8,  reqScore: 900 },
+    { id: "heart",     name: "하트",     icon: "💜", minSize: 6, reqPrev: "donut",     reqClears: 10, reqScore: 1200 },
+    { id: "star",      name: "별",       icon: "⭐", minSize: 6, reqPrev: "heart",     reqClears: 12, reqScore: 1600 },
+    { id: "hourglass", name: "모래시계", icon: "⏳", minSize: 6, reqPrev: "star",      reqClears: 15, reqScore: 2000 },
+    { id: "castle",    name: "성채",     icon: "🏰", minSize: 7, reqPrev: "hourglass", reqClears: 20, reqScore: 2500 }
+  ];
+  const MAP_BY_ID = Object.fromEntries(MAP_LIST.map(m => [m.id, m]));
+  function getMapClears(id) { return parseInt(lsGet(`arrow_map_clears_${id}`, "0"), 10) || 0; }
+  function getMapBest(id) { return parseInt(lsGet(`arrow_map_best_${id}`, "0"), 10) || 0; }
+  function isMapUnlocked(id) {
+    if (id === "classic") return true;
+    if (lsGet(`arrow_map_unlocked_${id}`, "0") === "1") return true;
+    const def = MAP_BY_ID[id];
+    if (!def || !def.reqPrev) return true;
+    const ok = getMapClears(def.reqPrev) >= def.reqClears || getMapBest(def.reqPrev) >= def.reqScore;
+    if (ok) lsSet(`arrow_map_unlocked_${id}`, "1");
+    return ok;
+  }
+  function checkNewMapUnlocks() {
+    const unlockedNow = [];
+    for (const m of MAP_LIST) {
+      if (m.id === "classic") continue;
+      if (lsGet(`arrow_map_unlocked_${m.id}`, "0") === "1") continue;
+      if (isMapUnlocked(m.id)) unlockedNow.push(m);
+    }
+    if (unlockedNow.length > 0 && typeof syncMapChips === "function") {
+      syncMapChips(unlockedNow.map(m => m.id));
+      spawnFloorConfetti();
+      const names = unlockedNow.map(m => `${m.icon} ${m.name}`).join(", ");
+      showToast(`🎉 새 맵 해금: ${names}!`);
+    }
+    return unlockedNow;
+  }
+
   function isCellInShape(x, y, size, shape) {
     if (!shape || shape === "classic") return true;
     const mid = (size - 1) / 2;
+    const dx = Math.abs(x - mid), dy = Math.abs(y - mid);
     if (shape === "diamond") {
-      return Math.abs(x - mid) + Math.abs(y - mid) <= mid + 0.35;
+      return dx + dy <= mid + 0.35;
     }
     if (shape === "cross") {
       const arm = size >= 7 ? 1.5 : 1.05;
-      return Math.abs(x - mid) <= arm || Math.abs(y - mid) <= arm;
+      return dx <= arm || dy <= arm;
     }
     if (shape === "donut") {
-      if (size <= 5) return !(Math.abs(x - mid) < 0.6 && Math.abs(y - mid) < 0.6);
+      if (size <= 5) return !(dx < 0.6 && dy < 0.6);
       const r = size >= 8 ? 1.15 : 0.75;
-      return !(Math.abs(x - mid) <= r && Math.abs(y - mid) <= r);
+      return !(dx <= r && dy <= r);
+    }
+    if (shape === "heart") {
+      const nx = (x - mid) / Math.max(1, mid);
+      const ny = (mid - y) / Math.max(1, mid);
+      const a = nx * nx + ny * ny - 0.85;
+      if (ny > 0.3 && dx < 0.45) return false;
+      return (a * a * a - nx * nx * ny * ny * ny) <= 0.18 || (ny < 0.3 && ny > -0.75 && dx <= (size / 2) * (0.65 + ny * 0.45));
+    }
+    if (shape === "star") {
+      const angle = Math.atan2(y - mid, x - mid);
+      const dist = Math.hypot(x - mid, y - mid) / Math.max(1, mid);
+      const radius = 0.62 + 0.42 * Math.cos(5 * angle + Math.PI / 2);
+      return dist <= radius;
+    }
+    if (shape === "hourglass") {
+      const rowRatio = dy / Math.max(1, mid);
+      const halfWidth = Math.max(0.95, 0.55 + rowRatio * mid);
+      return dx <= halfWidth;
+    }
+    if (shape === "castle") {
+      if (y === 0) return x % 2 === 0;
+      if (y === size - 1 && dx <= 0.6) return false;
+      if (y === size - 2 && dx <= 0.55 && size >= 7) return false;
+      return true;
     }
     return true;
   }
   function generateLevel(level, isEndless) {
     const cfg = stageConfig(level, isEndless);
-    const shape = typeof mapShape === "string" ? mapShape : "classic";
-    const size = shape === "classic" ? cfg.size : Math.max(shape === "donut" ? 6 : 5, cfg.size);
+    const shape = (typeof mapShape === "string" && isMapUnlocked(mapShape)) ? mapShape : "classic";
+    const def = MAP_BY_ID[shape] || MAP_LIST[0];
+    const size = Math.max(def.minSize || 4, cfg.size);
     const { maxLen, targetArrows, seed } = cfg;
     const rng = mulberry32(seed);
     let bestArrows = [];
@@ -2885,11 +2969,14 @@
     if (badgeWrap) badgeWrap.innerHTML = `<span class="rank-badge ${rank.cls}">${rank.label}</span>`;
     const statRow = document.getElementById("goStatRow");
     if (statRow) {
-      const shapeName = { classic: "클래식", diamond: "다이아", cross: "십자형", donut: "도넛" }[mapShape] || "클래식";
-      statRow.innerHTML = `<span class="go-stat-pill">🏁 ${floor}F</span><span class="go-stat-pill">🔥 ${Math.max(1, maxCombo)}콤보</span><span class="go-stat-pill">🗺️ ${shapeName}</span>`;
+      const curDef = MAP_BY_ID[mapShape] || MAP_LIST[0];
+      statRow.innerHTML = `<span class="go-stat-pill">🏁 ${floor}F</span><span class="go-stat-pill">🔥 ${Math.max(1, maxCombo)}콤보</span><span class="go-stat-pill">${curDef.icon} ${curDef.name}</span>`;
     }
+    if (score > getMapBest(mapShape)) lsSet(`arrow_map_best_${mapShape}`, score);
+    const unlockedNow = checkNewMapUnlocks();
     document.getElementById("goTitle").textContent = reason;
-    goNewBestWrap.innerHTML = isNewBest ? `<span class="new-best-tag">${t("newBest")}</span>` : "";
+    goNewBestWrap.innerHTML = (isNewBest ? `<span class="new-best-tag">${t("newBest")}</span>` : "") +
+      (unlockedNow.length ? `<div style="margin-top:6px;"><span class="new-best-tag" style="background:linear-gradient(135deg,#8B5CF6,#EC4899);">🔓 ${unlockedNow.map(m => m.name).join("·")} 해금!</span></div>` : "");
     goSub.textContent = t("goSub", { f: floor, c: Math.max(1, maxCombo) });
     nickInput.value = lsGet("arrow_nick", "money");
     saveRankBtn.disabled = score <= 0; saveRankBtn.textContent = t("register");
@@ -2911,6 +2998,9 @@
       gemBonusText = " (+3💎)";
     }
     if (stars > prev) lsSet(`arrow_stars_${currentStage}`, stars);
+    lsSet(`arrow_map_clears_${mapShape}`, getMapClears(mapShape) + 1);
+    const unlockedNow = checkNewMapUnlocks();
+    const unlockMsg = unlockedNow.length ? ` · 🔓 ${unlockedNow.map(m => m.name).join("·")} 해금!` : "";
     resultStars.innerHTML = "";
     for (let i = 0; i < 3; i++) {
       const s = el("svg", { viewBox: "0 0 24 24", class: "star-svg" + (i < stars ? " on" : "") });
@@ -2918,7 +3008,7 @@
       resultStars.appendChild(s);
     }
     resultTitle.textContent = t("stageClear", { s: currentStage });
-    resultSub.textContent = (stars === 3 ? t("stagePerfect") : t("stageGood")) + gemBonusText;
+    resultSub.textContent = (stars === 3 ? t("stagePerfect") : t("stageGood")) + gemBonusText + unlockMsg;
     modalNextBtn.style.display = currentStage < 50 ? "inline-flex" : "none";
     resultModal.classList.add("open");
   }
@@ -3055,10 +3145,17 @@
     stageModal.classList.add("open");
   }
 
-  // Map shape selector
-  function syncMapChips() {
+  // Map shape selector (progressive unlock)
+  if (!isMapUnlocked(mapShape)) { mapShape = "classic"; lsSet("arrow_map_shape", "classic"); }
+  function syncMapChips(freshIds = []) {
     document.querySelectorAll(".map-chip").forEach(c => {
-      c.classList.toggle("active", c.getAttribute("data-shape") === mapShape);
+      const id = c.getAttribute("data-shape") || "classic";
+      const def = MAP_BY_ID[id];
+      const unlocked = isMapUnlocked(id);
+      c.classList.toggle("active", unlocked && id === mapShape);
+      c.classList.toggle("locked", !unlocked);
+      c.classList.toggle("just-unlocked", freshIds.includes(id));
+      if (def) c.textContent = unlocked ? `${def.icon} ${def.name}` : `🔒 ${def.name}`;
     });
   }
   syncMapChips();
@@ -3066,6 +3163,14 @@
     chip.addEventListener("click", () => {
       if (!bgmUnlocked) unlockAndPlayBgm();
       const s = chip.getAttribute("data-shape") || "classic";
+      const def = MAP_BY_ID[s];
+      if (!isMapUnlocked(s) && def && def.reqPrev) {
+        const prevDef = MAP_BY_ID[def.reqPrev];
+        const curC = getMapClears(def.reqPrev), curS = getMapBest(def.reqPrev);
+        buzz(25);
+        showToast(`🔒 ${def.name}: ${prevDef.name} ${curC}/${def.reqClears}판 또는 ${curS}/${def.reqScore}점`);
+        return;
+      }
       if (s === mapShape) return;
       mapShape = s;
       lsSet("arrow_map_shape", mapShape);
@@ -3074,7 +3179,7 @@
       if (mode === "endless") startEndless();
       else if (mode === "stage") loadStage(currentStage, false);
       else startBattle();
-      showToast(`🗺️ ${chip.textContent.trim()} 맵 적용!`);
+      showToast(`${def ? def.icon : "🗺️"} ${def ? def.name : s} 맵 적용!`);
     });
   });
 
