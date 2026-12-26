@@ -1224,6 +1224,107 @@
   font-weight: 800;
   color: var(--ink);
 }
+/* Retention pack: boosters, stats, achievements, hook */
+.booster-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.booster-btn {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+.booster-btn:active { transform: scale(0.95); }
+.booster-cost {
+  font-size: 10px;
+  color: #0F766E;
+  font-weight: 900;
+}
+.go-hook-box {
+  margin: 0 0 8px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(236, 72, 153, 0.12));
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+.go-title-pill {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.14);
+  color: #6D28D9;
+  font-size: 11px;
+  font-weight: 800;
+}
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  margin: 8px 0 12px;
+}
+.stat-card {
+  background: rgba(15, 23, 42, 0.045);
+  border-radius: 12px;
+  padding: 9px 10px;
+  text-align: center;
+}
+.stat-card-val { font-size: 18px; font-weight: 900; color: var(--ink); }
+.stat-card-lbl { font-size: 11px; font-weight: 700; color: var(--ink-muted); margin-top: 2px; }
+.ach-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  margin-bottom: 10px;
+}
+.ach-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.04);
+  border: 1px solid transparent;
+  text-align: left;
+}
+.ach-row.done { border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.08); }
+.ach-title { font-size: 12px; font-weight: 800; color: var(--ink); }
+.ach-sub { font-size: 10px; color: var(--ink-muted); margin-top: 1px; }
+.ach-btn {
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: none;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ach-btn.claim { background: linear-gradient(135deg, #F59E0B, #EF4444); color: #fff; }
+.ach-btn.equip { background: var(--accent); color: #fff; }
+.ach-btn.equipped { background: rgba(16, 185, 129, 0.2); color: #047857; }
+.ach-btn.locked { background: rgba(100, 116, 139, 0.16); color: var(--ink-muted); cursor: default; }
 </style>
 </head>
 <body>
@@ -1259,6 +1360,12 @@
       </button>
       <button type="button" class="icon-btn" id="rankBtn" aria-label="Ranking">
         <svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="statsBtn" aria-label="Stats and Achievements">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.6-4 14.4-4 16 0"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="pauseBtn" aria-label="Pause">
+        <svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
       </button>
       <button type="button" class="icon-btn" id="settingsBtn" aria-label="Settings">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09c-.658.003-1.25.396-1.51 1z"/></svg>
@@ -1333,6 +1440,12 @@
       <div class="fever-banner" id="feverBanner">🔥 FEVER ×2 · TIME FREEZE</div>
       <svg id="board" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg"></svg>
     </div>
+  </div>
+
+  <div class="booster-bar" aria-label="부스터">
+    <button type="button" class="booster-btn" id="boostBombBtn">💣 폭탄 <span class="booster-cost">20💎</span></button>
+    <button type="button" class="booster-btn" id="boostShuffleBtn">🔀 셔플 <span class="booster-cost">15💎</span></button>
+    <button type="button" class="booster-btn" id="boostTimeBtn">⏱️ +10초 <span class="booster-cost">15💎</span></button>
   </div>
 
   <div class="controls">
@@ -1472,9 +1585,11 @@
 <div class="modal-backdrop" id="gameOverModal">
   <div class="modal-sheet">
     <h2 class="modal-title" id="goTitle">게임 오버</h2>
+    <div id="goEquippedTitleWrap"></div>
     <div id="goRankBadgeWrap"></div>
     <div class="big-score" id="goScore">0</div>
     <div id="goNewBestWrap"></div>
+    <div id="goHookWrap"></div>
     <div class="go-stat-row" id="goStatRow"></div>
     <p class="modal-sub" id="goSub"></p>
     <div class="nick-row">
@@ -1505,6 +1620,32 @@
   </div>
 </div>
 
+<!-- Pause Modal -->
+<div class="modal-backdrop" id="pauseModal">
+  <div class="modal-sheet" style="max-width:320px;">
+    <h2 class="modal-title" style="font-size:22px; margin-bottom:10px;">⏸️ 일시정지</h2>
+    <p class="modal-sub" style="margin-bottom:14px;">잠깐 쉬었다가 바로 이어서 가자!</p>
+    <button type="button" class="ctrl-btn primary" id="resumeBtn" style="width:100%; margin-bottom:8px;">▶️ 계속하기</button>
+    <div class="modal-actions" style="margin-bottom:8px;">
+      <button type="button" class="ctrl-btn" id="pauseStatsBtn">📈 통계</button>
+      <button type="button" class="ctrl-btn" id="pauseRestartBtn">🔄 다시 시작</button>
+    </div>
+    <button type="button" class="ctrl-btn" id="pauseSettingsBtn" style="width:100%;">⚙️ 설정</button>
+  </div>
+</div>
+
+<!-- Stats & Achievements Modal -->
+<div class="modal-backdrop" id="statsModal">
+  <div class="modal-sheet" style="max-width:380px;">
+    <h2 class="modal-title" style="font-size:22px; margin-bottom:4px;">📈 내 프로필 &amp; 업적</h2>
+    <div style="margin-bottom:6px;"><span class="go-title-pill" id="profileTitlePill">🌱 새싹 탈출러</span></div>
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="shop-section-title" style="margin-top:4px;">🏆 업적 &amp; 칭호 보상</div>
+    <div class="ach-list" id="achList"></div>
+    <button type="button" class="ctrl-btn primary" id="closeStatsModal" style="width:100%;">닫기</button>
+  </div>
+</div>
+
 <!-- Shop Modal -->
 <div class="modal-backdrop" id="shopModal">
   <div class="modal-sheet" style="max-width:380px;">
@@ -1515,6 +1656,9 @@
 
     <div class="shop-section-title">🎨 배경 테마</div>
     <div class="theme-grid" id="themeGrid"></div>
+
+    <div class="shop-section-title">🏹 화살표 스킨</div>
+    <div class="theme-grid" id="skinGrid"></div>
 
     <div class="shop-section-title">⚡ 아이템</div>
     <div class="shop-item-row">
@@ -2740,6 +2884,7 @@
 
   function buildArrowElement(arrow, size) {
     const m = gridMetrics(size), g = el("g", { class: "arrow-group", "data-id": arrow.id });
+    const renderColor = (arrow.special === "gold" || arrow.special === "ice") ? arrow.color : getSkinnedColor(arrow);
     const pts = arrow.cells.slice().reverse().map(([x, y]) => cellCenter(x, y, m));
     const headPt = pts[pts.length - 1], [dx, dy] = arrow.dir;
     const strokeW = Math.max(10, Math.min(24, m.step * 0.36));
@@ -2749,7 +2894,10 @@
       : pts.map((p, i) => (i === 0 ? `M ${p[0]} ${p[1]}` : `L ${p[0]} ${p[1]}`)).join(" ");
 
     g.appendChild(el("path", { d: dAttr, fill: "none", stroke: "rgba(0,0,0,0.14)", "stroke-width": strokeW + 2, "stroke-linecap": "round", "stroke-linejoin": "round", transform: "translate(0, 3)" }));
-    g.appendChild(el("path", { d: dAttr, fill: "none", stroke: arrow.color, "stroke-width": strokeW, "stroke-linecap": "round", "stroke-linejoin": "round", class: "arrow-body-stroke" }));
+    if (arrowSkin === "neon") {
+      g.appendChild(el("path", { d: dAttr, fill: "none", stroke: renderColor, "stroke-width": strokeW + 6, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: "0.35" }));
+    }
+    g.appendChild(el("path", { d: dAttr, fill: "none", stroke: renderColor, "stroke-width": strokeW, "stroke-linecap": "round", "stroke-linejoin": "round", class: "arrow-body-stroke" }));
     if (arrow.special === "gold") {
       g.appendChild(el("path", { d: dAttr, fill: "none", stroke: "#FFF3B0", "stroke-width": strokeW + 3, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: "0.45" }));
     } else if (arrow.special === "ice" && arrow.iceHp > 1) {
@@ -2759,7 +2907,7 @@
 
     const tipX = headPt[0] + dx * (headSize * 0.68), tipY = headPt[1] + dy * (headSize * 0.68);
     const px = -dy, py = dx, baseX = headPt[0] - dx * (headSize * 0.22), baseY = headPt[1] - dy * (headSize * 0.22), wing = headSize * 0.68;
-    g.appendChild(el("polygon", { points: `${tipX},${tipY} ${baseX + px * wing},${baseY + py * wing} ${baseX - px * wing},${baseY - py * wing}`, fill: arrow.color, stroke: arrow.color, "stroke-width": 2.4, "stroke-linejoin": "round", class: "arrow-head-fill" }));
+    g.appendChild(el("polygon", { points: `${tipX},${tipY} ${baseX + px * wing},${baseY + py * wing} ${baseX - px * wing},${baseY - py * wing}`, fill: renderColor, stroke: renderColor, "stroke-width": 2.4, "stroke-linejoin": "round", class: "arrow-head-fill" }));
     g.appendChild(el("path", { d: dAttr, fill: "none", stroke: "transparent", "stroke-width": hitW, "stroke-linecap": "round", "stroke-linejoin": "round" }));
     g.appendChild(el("circle", { cx: headPt[0], cy: headPt[1], r: hitW * 0.45, fill: "transparent" }));
     g.addEventListener("pointerdown", (e) => { e.preventDefault(); if (!bgmUnlocked) unlockAndPlayBgm(); handleTapArrow(arrow.id); });
@@ -2776,6 +2924,16 @@
     }
     svg.appendChild(dotGroup);
     for (const arrow of activeArrows) svg.appendChild(buildArrowElement(arrow, size));
+    // First-time onboarding auto-guide on a guaranteed free arrow
+    if (lsGet("arrow_tut_done", "0") !== "1" && activeArrows.length > 0) {
+      const free = findAnyFreeArrow(activeArrows, size);
+      if (free) {
+        const node = svg.querySelector(`.arrow-group[data-id="${free.id}"]`);
+        if (node) node.classList.add("hint-pulse");
+        showToast("👆 반짝이는 화살표를 눌러 탈출시켜 봐!");
+        lsSet("arrow_tut_done", "1");
+      }
+    }
   }
 
   function animateEscape(g, arrow, ptsText, comboLevel = 1) {
@@ -2817,7 +2975,7 @@
   function startTimerLoop() {
     stopTimer(); timerActive = true; lastTick = performance.now(); lastSecWarn = 999;
     function tick(now) {
-      if (!timerActive || mode !== "endless" || gameOverShown) return;
+      if (!timerActive || mode !== "endless" || gameOverShown || isPaused) return;
       const dt = Math.min(0.1, (now - lastTick) / 1000); lastTick = now;
       if (feverTimer > 0) {
         feverTimer = Math.max(0, feverTimer - dt);
@@ -2875,6 +3033,8 @@
       playEscapeSound(combo);
       buzz(10);
       addMissionProgress("escapes", 1);
+      lsSet("arrow_stat_escapes", (parseInt(lsGet("arrow_stat_escapes", "0"), 10) || 0) + 1);
+      if (combo > (parseInt(lsGet("arrow_stat_maxcombo", "0"), 10) || 0)) lsSet("arrow_stat_maxcombo", combo);
       if (arrow.special === "gold") {
         gems += 2; lsSet("arrow_gems", gems); updateGemUI();
         if (mode === "endless") timeLeft = Math.min(timeMax, timeLeft + 18);
@@ -2973,7 +3133,25 @@
       statRow.innerHTML = `<span class="go-stat-pill">🏁 ${floor}F</span><span class="go-stat-pill">🔥 ${Math.max(1, maxCombo)}콤보</span><span class="go-stat-pill">${curDef.icon} ${curDef.name}</span>`;
     }
     if (score > getMapBest(mapShape)) lsSet(`arrow_map_best_${mapShape}`, score);
+    lsSet("arrow_stat_games", (parseInt(lsGet("arrow_stat_games", "0"), 10) || 0) + 1);
     const unlockedNow = checkNewMapUnlocks();
+    const titleWrap = document.getElementById("goEquippedTitleWrap");
+    if (titleWrap) titleWrap.innerHTML = `<span class="go-title-pill">${getEquippedTitle()}</span>`;
+    const hookWrap = document.getElementById("goHookWrap");
+    if (hookWrap) {
+      let hookMsg = "";
+      if (!isNewBest && bestScore > score && (bestScore - score) <= 400) {
+        hookMsg = `🔥 최고 기록까지 딱 ${(bestScore - score).toLocaleString()}점! 한 판만 더?`;
+      } else {
+        const nextLocked = MAP_LIST.find(m => !isMapUnlocked(m.id) && m.reqPrev === mapShape);
+        if (nextLocked) {
+          const leftScore = Math.max(0, nextLocked.reqScore - Math.max(score, getMapBest(mapShape)));
+          const leftClears = Math.max(0, nextLocked.reqClears - getMapClears(mapShape));
+          if (leftScore > 0) hookMsg = `🔒 ${nextLocked.icon} ${nextLocked.name} 해금까지 ${leftScore.toLocaleString()}점 (또는 ${leftClears}판) 남음!`;
+        }
+      }
+      hookWrap.innerHTML = hookMsg ? `<div class="go-hook-box">${hookMsg}</div>` : "";
+    }
     document.getElementById("goTitle").textContent = reason;
     goNewBestWrap.innerHTML = (isNewBest ? `<span class="new-best-tag">${t("newBest")}</span>` : "") +
       (unlockedNow.length ? `<div style="margin-top:6px;"><span class="new-best-tag" style="background:linear-gradient(135deg,#8B5CF6,#EC4899);">🔓 ${unlockedNow.map(m => m.name).join("·")} 해금!</span></div>` : "");
@@ -2999,6 +3177,7 @@
     }
     if (stars > prev) lsSet(`arrow_stars_${currentStage}`, stars);
     lsSet(`arrow_map_clears_${mapShape}`, getMapClears(mapShape) + 1);
+    lsSet("arrow_stat_clears", (parseInt(lsGet("arrow_stat_clears", "0"), 10) || 0) + 1);
     const unlockedNow = checkNewMapUnlocks();
     const unlockMsg = unlockedNow.length ? ` · 🔓 ${unlockedNow.map(m => m.name).join("·")} 해금!` : "";
     resultStars.innerHTML = "";
@@ -3050,6 +3229,7 @@
     if (won) {
       playClearSound(); buzz([20, 25, 20]);
       addMissionProgress("wins", 1);
+      lsSet("arrow_stat_wins", (parseInt(lsGet("arrow_stat_wins", "0"), 10) || 0) + 1);
       gems += 10; lsSet("arrow_gems", gems); updateGemUI();
       resultTitle.textContent = "🏆 승리!";
       resultSub.textContent = `${vsFoeName.textContent}보다 먼저 탈출! 보상 +10💎`;
@@ -3144,6 +3324,198 @@
     renderChapterPicker();
     stageModal.classList.add("open");
   }
+
+  // === Retention Pack: Pause, Boosters, Stats & Achievements ===
+  let isPaused = false;
+  const pauseModal = document.getElementById("pauseModal");
+  const statsModal = document.getElementById("statsModal");
+  const ACHS = [
+    { id: "first_clear", title: "🌱 첫 탈출 성공", sub: "스테이지 1판 클리어", reward: 10, badge: "🌱 새싹 탈출러", check: s => s.clears >= 1 },
+    { id: "esc_30", title: "🏹 화살 수집가", sub: "누적 화살 30개 탈출", reward: 15, badge: "🏹 화살 탈출러", check: s => s.escapes >= 30 },
+    { id: "combo_5", title: "🔥 피버 입문", sub: "5콤보 달성", reward: 15, badge: "🔥 피버 러너", check: s => s.maxCombo >= 5 },
+    { id: "combo_10", title: "⚡ 콤보 마스터", sub: "10콤보 달성", reward: 25, badge: "⚡ 콤보 마스터", check: s => s.maxCombo >= 10 },
+    { id: "score_500", title: "🥉 500점 돌파", sub: "무한 랭킹 500점 달성", reward: 20, badge: "🥉 브론즈 에이스", check: s => s.best >= 500 },
+    { id: "score_1500", title: "🥇 1,500점 돌파", sub: "무한 랭킹 1,500점 달성", reward: 40, badge: "🥇 골드 에이스", check: s => s.best >= 1500 },
+    { id: "win_1", title: "⚔️ 첫 승리의 맛", sub: "1v1 대결 1승", reward: 20, badge: "⚔️ 결투가", check: s => s.wins >= 1 },
+    { id: "maps_4", title: "🗺️ 맵 탐험가", sub: "맵 4종 이상 해금", reward: 35, badge: "🗺️ 맵 탐험가", check: s => s.maps >= 4 },
+    { id: "maps_8", title: "👑 전설의 마스터", sub: "맵 8종 전체 해금", reward: 60, badge: "👑 전설의 마스터", check: s => s.maps >= 8 }
+  ];
+  function getStatsSnapshot() {
+    return {
+      games: parseInt(lsGet("arrow_stat_games", "0"), 10) || 0,
+      escapes: parseInt(lsGet("arrow_stat_escapes", "0"), 10) || 0,
+      clears: parseInt(lsGet("arrow_stat_clears", "0"), 10) || 0,
+      wins: parseInt(lsGet("arrow_stat_wins", "0"), 10) || 0,
+      maxCombo: Math.max(maxCombo, parseInt(lsGet("arrow_stat_maxcombo", "0"), 10) || 0),
+      best: Math.max(bestScore, score),
+      maps: MAP_LIST.filter(m => isMapUnlocked(m.id)).length
+    };
+  }
+  function getEquippedTitle() {
+    return lsGet("arrow_equipped_title", "🌱 새싹 탈출러");
+  }
+  function renderStatsModal() {
+    const s = getStatsSnapshot();
+    const curTitle = getEquippedTitle();
+    const pill = document.getElementById("profileTitlePill");
+    if (pill) pill.textContent = curTitle;
+    const grid = document.getElementById("statsGrid");
+    if (grid) {
+      grid.innerHTML = [
+        ["최고 점수", s.best.toLocaleString()],
+        ["해금 맵", `${s.maps}/${MAP_LIST.length}`],
+        ["누적 탈출", s.escapes.toLocaleString()],
+        ["최장 콤보", `${s.maxCombo}회`],
+        ["스테이지 클리어", `${s.clears}판`],
+        ["1v1 승리", `${s.wins}승`]
+      ].map(([lbl, val]) => `<div class="stat-card"><div class="stat-card-val">${val}</div><div class="stat-card-lbl">${lbl}</div></div>`).join("");
+    }
+    const list = document.getElementById("achList");
+    if (!list) return;
+    list.innerHTML = "";
+    ACHS.forEach(a => {
+      const done = a.check(s);
+      const claimed = lsGet(`arrow_ach_${a.id}`, "0") === "1";
+      const equipped = curTitle === a.badge;
+      const row = document.createElement("div");
+      row.className = "ach-row" + (done ? " done" : "");
+      let btnHtml = `<button type="button" class="ach-btn locked" disabled>잠김</button>`;
+      if (done && !claimed) btnHtml = `<button type="button" class="ach-btn claim" data-ach-claim="${a.id}">+${a.reward}💎</button>`;
+      else if (claimed && !equipped) btnHtml = `<button type="button" class="ach-btn equip" data-ach-equip="${a.badge}">칭호 장착</button>`;
+      else if (equipped) btnHtml = `<button type="button" class="ach-btn equipped" disabled>장착중</button>`;
+      row.innerHTML = `<div><div class="ach-title">${a.title}</div><div class="ach-sub">${a.sub} · 칭호 [${a.badge}]</div></div>${btnHtml}`;
+      list.appendChild(row);
+    });
+    list.querySelectorAll("[data-ach-claim]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-ach-claim");
+        const a = ACHS.find(x => x.id === id);
+        if (!a || lsGet(`arrow_ach_${id}`, "0") === "1") return;
+        lsSet(`arrow_ach_${id}`, "1");
+        gems += a.reward; lsSet("arrow_gems", gems); updateGemUI();
+        playClearSound(); buzz([15, 20, 15]); spawnFloorConfetti();
+        showToast(`🏆 업적 보상 +${a.reward}💎 획득!`);
+        renderStatsModal();
+      });
+    });
+    list.querySelectorAll("[data-ach-equip]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        lsSet("arrow_equipped_title", btn.getAttribute("data-ach-equip"));
+        buzz(10); showToast("✨ 칭호가 바뀌었어!");
+        renderStatsModal();
+      });
+    });
+  }
+  function setPaused(p) {
+    isPaused = p;
+    if (p) {
+      pauseModal.classList.add("open");
+    } else {
+      pauseModal.classList.remove("open");
+      lastTick = performance.now();
+    }
+  }
+  document.getElementById("pauseBtn").addEventListener("click", () => { if (!gameOverShown) setPaused(!isPaused); });
+  document.getElementById("resumeBtn").addEventListener("click", () => setPaused(false));
+  document.getElementById("pauseRestartBtn").addEventListener("click", () => { setPaused(false); if (mode === "endless") startEndless(); else if (mode === "stage") loadStage(currentStage, false); else startBattle(); });
+  document.getElementById("pauseStatsBtn").addEventListener("click", () => { pauseModal.classList.remove("open"); renderStatsModal(); statsModal.classList.add("open"); });
+  document.getElementById("pauseSettingsBtn").addEventListener("click", () => { pauseModal.classList.remove("open"); syncSettingsButtons(); settingsModal.classList.add("open"); });
+  document.getElementById("statsBtn").addEventListener("click", () => { if (!bgmUnlocked) unlockAndPlayBgm(); renderStatsModal(); statsModal.classList.add("open"); });
+  document.getElementById("closeStatsModal").addEventListener("click", () => { statsModal.classList.remove("open"); if (isPaused) setPaused(false); });
+  statsModal.addEventListener("click", e => { if (e.target === statsModal) { statsModal.classList.remove("open"); if (isPaused) setPaused(false); } });
+
+  // Boosters
+  document.getElementById("boostBombBtn").addEventListener("click", () => {
+    if (!bgmUnlocked) unlockAndPlayBgm();
+    if (gameOverShown || activeArrows.length === 0) return;
+    if (gems < 20) { showToast("💎 보석이 부족해! (20💎 필요)"); return; }
+    gems -= 20; lsSet("arrow_gems", gems); updateGemUI();
+    const victims = activeArrows.slice(0, Math.min(2, activeArrows.length));
+    victims.forEach(v => {
+      const node = svg.querySelector(`.arrow-group[data-id="${v.id}"]`);
+      if (node) animateEscape(node, v, mode === "endless" ? "+150" : "BOOM!", Math.max(3, combo));
+      if (mode === "endless") score += 150;
+      activeArrows = activeArrows.filter(a => a.id !== v.id);
+    });
+    lsSet("arrow_stat_escapes", (parseInt(lsGet("arrow_stat_escapes", "0"), 10) || 0) + victims.length);
+    playEscapeSound(5); buzz([20, 20, 30]);
+    updateHUD(mode === "endless", true);
+    showToast(`💣 폭탄으로 ${victims.length}개 즉시 제거!`);
+    setTimeout(() => {
+      if (activeArrows.length === 0) {
+        if (mode === "endless") onEndlessFloorClear();
+        else if (mode === "stage") onStageClear();
+        else finishBattle(true);
+      }
+    }, 240);
+  });
+  document.getElementById("boostShuffleBtn").addEventListener("click", () => {
+    if (!bgmUnlocked) unlockAndPlayBgm();
+    if (gameOverShown) return;
+    if (gems < 15) { showToast("💎 보석이 부족해! (15💎 필요)"); return; }
+    gems -= 15; lsSet("arrow_gems", gems); updateGemUI();
+    levelData = generateLevel(mode === "stage" ? currentStage : floor, true);
+    activeArrows = levelData.arrows.map(a => ({ ...a }));
+    hintedId = null; busyIds.clear();
+    renderBoard(); updateHUD(false); buzz(18);
+    showToast("🔀 보드를 새 배치로 셔플했어!");
+  });
+  document.getElementById("boostTimeBtn").addEventListener("click", () => {
+    if (!bgmUnlocked) unlockAndPlayBgm();
+    if (mode !== "endless") { showToast("⏱️ 무한 랭킹 모드에서 쓸 수 있어!"); return; }
+    if (gameOverShown) return;
+    if (gems < 15) { showToast("💎 보석이 부족해! (15💎 필요)"); return; }
+    gems -= 15; lsSet("arrow_gems", gems); updateGemUI();
+    timeLeft = Math.min(timeMax, timeLeft + 45);
+    setDangerVisual(false, timeLeft);
+    updateHUD(false); buzz(14);
+    showToast("⏱️ 시간 +10초 충전 완료!");
+  });
+
+  // === Arrow Skins (Classic / Neon / Gold / Rainbow) ===
+  const SKINS = [
+    { id: "classic", name: "기본 컬러", price: 0, colors: null, swatch: "linear-gradient(135deg,#24B3A2,#3B82F6)" },
+    { id: "neon",    name: "네온 글로우", price: 40, colors: ["#00F5D4","#F15BB5","#9B5DE5","#00BBF9","#FEE440"], swatch: "linear-gradient(135deg,#00F5D4,#F15BB5)" },
+    { id: "gold",    name: "로열 골드", price: 60, colors: ["#D97706","#F59E0B","#FBBF24","#B45309"], swatch: "linear-gradient(135deg,#B45309,#FDE047)" },
+    { id: "rainbow", name: "레인보우", price: 80, colors: ["#EF4444","#F97316","#EAB308","#22C55E","#3B82F6","#A855F7"], swatch: "linear-gradient(135deg,#EF4444,#22C55E,#3B82F6,#A855F7)" }
+  ];
+  let arrowSkin = lsGet("arrow_skin", "classic");
+  function getOwnedSkins() {
+    try { const arr = JSON.parse(lsGet("arrow_owned_skins", '["classic"]')); return Array.isArray(arr) ? arr : ["classic"]; }
+    catch { return ["classic"]; }
+  }
+  function getSkinnedColor(arrow) {
+    const def = SKINS.find(s => s.id === arrowSkin);
+    if (!def || !def.colors) return arrow.color;
+    return def.colors[(arrow.id || 0) % def.colors.length];
+  }
+  function renderSkinShop() {
+    const grid = document.getElementById("skinGrid");
+    if (!grid) return;
+    const owned = getOwnedSkins();
+    grid.innerHTML = "";
+    SKINS.forEach(s => {
+      const has = owned.includes(s.id);
+      const eq = arrowSkin === s.id;
+      const card = document.createElement("div");
+      card.className = "theme-card" + (eq ? " active" : "");
+      card.innerHTML = `<div class="theme-swatch" style="background:${s.swatch}; height:22px; border-radius:8px; margin-bottom:6px;"></div><div class="theme-name" style="font-size:12px; font-weight:800; margin-bottom:4px;">${s.name}</div><button type="button" class="shop-buy-btn" style="width:100%; height:26px; font-size:11px;">${eq ? "장착중" : (has ? "장착" : `${s.price}💎`)}</button>`;
+      card.querySelector("button").addEventListener("click", () => {
+        if (eq) return;
+        if (!has) {
+          if (gems < s.price) { showToast(`💎 보석이 부족해! (${s.price}💎 필요)`); return; }
+          gems -= s.price; lsSet("arrow_gems", gems); updateGemUI();
+          owned.push(s.id); lsSet("arrow_owned_skins", JSON.stringify(owned));
+          playClearSound(); buzz([15, 20]);
+        }
+        arrowSkin = s.id; lsSet("arrow_skin", arrowSkin);
+        renderSkinShop(); renderBoard();
+        showToast(`🏹 [${s.name}] 스킨 장착 완료!`);
+      });
+      grid.appendChild(card);
+    });
+  }
+  renderSkinShop();
 
   // Map shape selector (progressive unlock)
   if (!isMapUnlocked(mapShape)) { mapShape = "classic"; lsSet("arrow_map_shape", "classic"); }
