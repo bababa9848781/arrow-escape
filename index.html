@@ -1718,6 +1718,16 @@
 <!-- First-run Consent / Terms Modal -->
 <div class="modal-backdrop" id="termsModal">
   <div class="modal-sheet" style="text-align:left;">
+    <div id="termsLangBar" style="display:flex; flex-wrap:wrap; justify-content:center; gap:5px; margin-bottom:10px;">
+      <button type="button" class="terms-lang-btn" data-lang="ko" style="border:1.5px solid var(--surface-border); background:var(--board-bg); color:var(--ink); border-radius:999px; padding:4px 9px; font-size:11.5px; font-weight:800; cursor:pointer;">🇰🇷 KO</button>
+      <button type="button" class="terms-lang-btn" data-lang="en" style="border:1.5px solid var(--surface-border); background:var(--board-bg); color:var(--ink); border-radius:999px; padding:4px 9px; font-size:11.5px; font-weight:800; cursor:pointer;">🇺🇸 EN</button>
+      <button type="button" class="terms-lang-btn" data-lang="ja" style="border:1.5px solid var(--surface-border); background:var(--board-bg); color:var(--ink); border-radius:999px; padding:4px 9px; font-size:11.5px; font-weight:800; cursor:pointer;">🇯🇵 JA</button>
+      <button type="button" class="terms-lang-btn" data-lang="zh" style="border:1.5px solid var(--surface-border); background:var(--board-bg); color:var(--ink); border-radius:999px; padding:4px 9px; font-size:11.5px; font-weight:800; cursor:pointer;">🇨🇳 ZH</button>
+      <button type="button" class="terms-lang-btn" data-lang="es" style="border:1.5px solid var(--surface-border); background:var(--board-bg); color:var(--ink); border-radius:999px; padding:4px 9px; font-size:11.5px; font-weight:800; cursor:pointer;">🇪🇸 ES</button>
+      <button type="button" class="terms-lang-btn" data-lang="fr" style="border:1.5px solid var(--surface-border); background:var(--board-bg); color:var(--ink); border-radius:999px; padding:4px 9px; font-size:11.5px; font-weight:800; cursor:pointer;">🇫🇷 FR</button>
+      <button type="button" class="terms-lang-btn" data-lang="de" style="border:1.5px solid var(--surface-border); background:var(--board-bg); color:var(--ink); border-radius:999px; padding:4px 9px; font-size:11.5px; font-weight:800; cursor:pointer;">🇩🇪 DE</button>
+      <button type="button" class="terms-lang-btn" data-lang="pt" style="border:1.5px solid var(--surface-border); background:var(--board-bg); color:var(--ink); border-radius:999px; padding:4px 9px; font-size:11.5px; font-weight:800; cursor:pointer;">🇧🇷 PT</button>
+    </div>
     <h2 class="modal-title" style="font-size:22px; text-align:center; margin-bottom:4px;" id="termsTitle">이용 안내 및 동의</h2>
     <p class="modal-sub" style="text-align:center; margin-bottom:12px;" id="termsSub">게임을 시작하기 전에 아래 내용을 확인해 줘.</p>
     <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
@@ -2194,8 +2204,34 @@
     try { localStorage.setItem(k, String(v)); } catch {}
   }
 
-  let lang = lsGet("arrow_lang", "ko");
-  if (!I18N[lang]) lang = "ko";
+  function detectBrowserLang() {
+    const saved = lsGet("arrow_lang", "");
+    if (saved && I18N[saved]) return saved;
+    const raw = (navigator.language || navigator.userLanguage || "ko").toLowerCase();
+    const base = raw.split("-")[0];
+    if (I18N[base]) return base;
+    return "en";
+  }
+  let lang = detectBrowserLang();
+  if (!I18N[lang]) lang = "en";
+  function syncTermsLangButtons() {
+    document.querySelectorAll(".terms-lang-btn").forEach(btn => {
+      const on = btn.getAttribute("data-lang") === lang;
+      btn.style.borderColor = on ? "var(--accent-teal)" : "var(--surface-border)";
+      btn.style.background = on ? "rgba(28, 150, 136, 0.16)" : "var(--board-bg)";
+    });
+  }
+  document.querySelectorAll(".terms-lang-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const next = btn.getAttribute("data-lang");
+      if (!next || !I18N[next]) return;
+      lang = next;
+      lsSet("arrow_lang", lang);
+      applyI18n();
+      syncTermsLangButtons();
+      playClickSound(); buzz(8);
+    });
+  });
   function t(key, vars = {}) {
     let s = (I18N[lang] && I18N[lang][key]) || I18N.ko[key] || key;
     for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
@@ -4511,6 +4547,7 @@
   // Init
   applyTheme(activeTheme);
   applyI18n();
+  syncTermsLangButtons();
   updateGemUI();
   renderSkinShop();
   syncSettingsButtons();
