@@ -1775,14 +1775,14 @@
         <div class="shop-item-title">💡 힌트 +3 팩</div>
         <div class="shop-item-sub">현재 판에 바로 힌트 3개 충전</div>
       </div>
-      <button type="button" class="shop-buy-btn" id="buyHintPackBtn" style="padding:0 12px;">15💎</button>
+      <button type="button" class="shop-buy-btn" id="buyHintPackBtn" style="padding:0 12px;">25💎</button>
     </div>
     <div class="shop-item-row">
       <div>
         <div class="shop-item-title">❤️ 하트 +1 회복</div>
         <div class="shop-item-sub">잃은 하트 1개 즉시 복구</div>
       </div>
-      <button type="button" class="shop-buy-btn" id="buyHeartBtn" style="padding:0 12px;">12💎</button>
+      <button type="button" class="shop-buy-btn" id="buyHeartBtn" style="padding:0 12px;">35💎</button>
     </div>
 
     <div class="shop-section-title">💎 보석 충전 (테스트 UI)</div>
@@ -3584,9 +3584,9 @@
   // === Arrow Skins (Classic / Neon / Gold / Rainbow) ===
   const SKINS = [
     { id: "classic", name: "기본 컬러", price: 0, colors: null, swatch: "linear-gradient(135deg,#24B3A2,#3B82F6)" },
-    { id: "neon",    name: "네온 글로우", price: 40, colors: ["#00F5D4","#F15BB5","#9B5DE5","#00BBF9","#FEE440"], swatch: "linear-gradient(135deg,#00F5D4,#F15BB5)" },
-    { id: "gold",    name: "로열 골드", price: 60, colors: ["#D97706","#F59E0B","#FBBF24","#B45309"], swatch: "linear-gradient(135deg,#B45309,#FDE047)" },
-    { id: "rainbow", name: "레인보우", price: 80, colors: ["#EF4444","#F97316","#EAB308","#22C55E","#3B82F6","#A855F7"], swatch: "linear-gradient(135deg,#EF4444,#22C55E,#3B82F6,#A855F7)" }
+    { id: "neon",    name: "네온 글로우", price: 90, colors: ["#00F5D4","#F15BB5","#9B5DE5","#00BBF9","#FEE440"], swatch: "linear-gradient(135deg,#00F5D4,#F15BB5)" },
+    { id: "gold",    name: "로열 골드", price: 180, colors: ["#D97706","#F59E0B","#FBBF24","#B45309"], swatch: "linear-gradient(135deg,#B45309,#FDE047)" },
+    { id: "rainbow", name: "레인보우", price: 320, colors: ["#EF4444","#F97316","#EAB308","#22C55E","#3B82F6","#A855F7"], swatch: "linear-gradient(135deg,#EF4444,#22C55E,#3B82F6,#A855F7)" }
   ];
   let arrowSkin = lsGet("arrow_skin", "classic");
   function getOwnedSkins() {
@@ -3673,7 +3673,6 @@
     });
     renderShopPreview();
   }
-  renderSkinShop();
 
   // Map shape selector (progressive unlock)
   if (!isMapUnlocked(mapShape)) { mapShape = "classic"; lsSet("arrow_map_shape", "classic"); }
@@ -4036,10 +4035,10 @@
   // === Gems, Themes & Shop ===
   const THEMES = [
     { id: "classic", name: "클래식 세라믹", price: 0, colors: ["#ECE8DF", "#FAF7F2", "#E65C4F"] },
-    { id: "mint", name: "민트 브리즈", price: 40, colors: ["#DFF2EC", "#F3FBF8", "#1C9688"] },
-    { id: "sunset", name: "선셋 피치", price: 60, colors: ["#FBE4D8", "#FFF5EE", "#E65C4F"] },
-    { id: "neon", name: "미드나잇 네온", price: 80, colors: ["#0D111A", "#151C2B", "#2AD6B8"] },
-    { id: "royal", name: "로열 골드", price: 120, colors: ["#12172B", "#1B223D", "#D9B45A"] }
+    { id: "mint", name: "민트 브리즈", price: 75, colors: ["#DFF2EC", "#F3FBF8", "#1C9688"] },
+    { id: "sunset", name: "선셋 피치", price: 140, colors: ["#FBE4D8", "#FFF5EE", "#E65C4F"] },
+    { id: "neon", name: "미드나잇 네온", price: 230, colors: ["#0D111A", "#151C2B", "#2AD6B8"] },
+    { id: "royal", name: "로열 골드", price: 380, colors: ["#12172B", "#1B223D", "#D9B45A"] }
   ];
 
   let gems = parseInt(lsGet("arrow_gems", "120"), 10);
@@ -4131,8 +4130,8 @@
 
   document.getElementById("buyHintPackBtn").addEventListener("click", () => {
     if (!bgmUnlocked) unlockAndPlayBgm();
-    if (gems < 15) { showToast("보석이 부족해!"); return; }
-    gems -= 15; hintsLeft += 3;
+    if (gems < 25) { showToast("보석이 부족해! (25💎 필요)"); return; }
+    gems -= 25; hintsLeft += 3;
     lsSet("arrow_gems", gems);
     playBuySound(); buzz(14);
     updateGemUI(); updateHUD(false);
@@ -4142,8 +4141,8 @@
   document.getElementById("buyHeartBtn").addEventListener("click", () => {
     if (!bgmUnlocked) unlockAndPlayBgm();
     if (hearts >= 3) { showToast("하트가 이미 가득 찼어!"); return; }
-    if (gems < 12) { showToast("보석이 부족해!"); return; }
-    gems -= 12; hearts = Math.min(3, hearts + 1);
+    if (gems < 35) { showToast("보석이 부족해! (35💎 필요)"); return; }
+    gems -= 35; hearts = Math.min(3, hearts + 1);
     lsSet("arrow_gems", gems);
     playBuySound(); buzz(14);
     updateGemUI(); updateHUD(false);
@@ -4345,6 +4344,7 @@
   applyTheme(activeTheme);
   applyI18n();
   updateGemUI();
+  renderSkinShop();
   syncSettingsButtons();
   startEndless();
   // 글로벌 모드(config.js 설정 시)면 서버에서 WR/TOP 10을 미리 불러옵니다.
