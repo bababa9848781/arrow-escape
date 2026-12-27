@@ -3601,22 +3601,31 @@
   let previewThemeId = null;
   let previewSkinId = null;
   function renderShopPreview() {
+    let thList, skList, curTh, curSk;
+    try {
+      thList = THEMES;
+      skList = SKINS;
+      curTh = activeTheme;
+      curSk = arrowSkin;
+    } catch {
+      return;
+    }
     const box = document.getElementById("shopPreviewBox");
     const board = document.getElementById("shopPreviewBoard");
     const title = document.getElementById("shopPreviewTitle");
     const badge = document.getElementById("shopPreviewBadge");
     if (!box || !board || !title || !badge) return;
-    const thId = previewThemeId || activeTheme;
-    const skId = previewSkinId || arrowSkin;
-    const th = THEMES.find(t => t.id === thId) || THEMES[0];
-    const sk = SKINS.find(s => s.id === skId) || SKINS[0];
+    const thId = previewThemeId || curTh;
+    const skId = previewSkinId || curSk;
+    const th = thList.find(t => t.id === thId) || thList[0];
+    const sk = skList.find(s => s.id === skId) || skList[0];
     const isDark = th.id === "neon" || th.id === "royal";
     box.style.background = th.colors[0];
     box.style.borderColor = th.colors[2];
     box.style.color = isDark ? "#F1F5F9" : "#1F2937";
     board.style.background = th.colors[1];
     title.textContent = `👀 ${th.name} · ${sk.name}`;
-    const changed = (thId !== activeTheme) || (skId !== arrowSkin);
+    const changed = (thId !== curTh) || (skId !== curSk);
     badge.textContent = changed ? "미리보기 중" : "현재 장착";
     const defaultColors = ["#24B3A2", "#E65C4F", "#3B82F6", "#F59E0B"];
     const glyphs = ["→", "↑", "←", "↓"];
