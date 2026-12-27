@@ -303,6 +303,52 @@
     text-align: left;
   }
   .theme-card.active { border-color: var(--accent-teal); }
+  .theme-card.previewing { border-color: var(--accent-gold); box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25); }
+  .theme-card { cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
+  .shop-preview-box {
+    border-radius: 16px;
+    padding: 12px;
+    margin: 8px 0 6px;
+    border: 1.5px solid var(--surface-border);
+    transition: background 0.22s ease, border-color 0.22s ease;
+    position: relative;
+  }
+  .shop-preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    opacity: 0.92;
+  }
+  .shop-preview-board {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding: 10px;
+    border-radius: 12px;
+    transition: background 0.22s ease;
+  }
+  .shop-preview-cell {
+    aspect-ratio: 1;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 900;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.14);
+    transition: background 0.22s ease, transform 0.18s ease;
+  }
+  .shop-preview-cell:hover { transform: translateY(-2px); }
+  .shop-preview-hint {
+    font-size: 10px;
+    opacity: 0.72;
+    margin-top: 6px;
+    text-align: center;
+    font-weight: 600;
+  }
   .theme-swatch-row {
     display: flex;
     gap: 4px;
@@ -1706,6 +1752,15 @@
     <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
       <h2 class="modal-title" style="font-size:22px; margin:0;">🛒 상점</h2>
       <span class="gem-pill" id="shopGemCount">💎 120</span>
+    </div>
+
+    <div class="shop-preview-box" id="shopPreviewBox">
+      <div class="shop-preview-head">
+        <span id="shopPreviewTitle">👀 실시간 미리보기</span>
+        <span id="shopPreviewBadge" style="font-size:10px; opacity:0.8;"></span>
+      </div>
+      <div class="shop-preview-board" id="shopPreviewBoard"></div>
+      <div class="shop-preview-hint">카드를 누르면 사기 전에 미리볼 수 있어!</div>
     </div>
 
     <div class="shop-section-title">🎨 배경 테마</div>
@@ -3543,6 +3598,35 @@
     if (!def || !def.colors) return arrow.color;
     return def.colors[(arrow.id || 0) % def.colors.length];
   }
+  let previewThemeId = null;
+  let previewSkinId = null;
+  function renderShopPreview() {
+    const box = document.getElementById("shopPreviewBox");
+    const board = document.getElementById("shopPreviewBoard");
+    const title = document.getElementById("shopPreviewTitle");
+    const badge = document.getElementById("shopPreviewBadge");
+    if (!box || !board || !title || !badge) return;
+    const thId = previewThemeId || activeTheme;
+    const skId = previewSkinId || arrowSkin;
+    const th = THEMES.find(t => t.id === thId) || THEMES[0];
+    const sk = SKINS.find(s => s.id === skId) || SKINS[0];
+    const isDark = th.id === "neon" || th.id === "royal";
+    box.style.background = th.colors[0];
+    box.style.borderColor = th.colors[2];
+    box.style.color = isDark ? "#F1F5F9" : "#1F2937";
+    board.style.background = th.colors[1];
+    title.textContent = `👀 ${th.name} · ${sk.name}`;
+    const changed = (thId !== activeTheme) || (skId !== arrowSkin);
+    badge.textContent = changed ? "미리보기 중" : "현재 장착";
+    const defaultColors = ["#24B3A2", "#E65C4F", "#3B82F6", "#F59E0B"];
+    const glyphs = ["→", "↑", "←", "↓"];
+    const pal = (sk.colors && sk.colors.length) ? sk.colors : defaultColors;
+    board.innerHTML = glyphs.map((g, i) => {
+      const c = pal[i % pal.length];
+      return `<div class="shop-preview-cell" style="background:${c}; color:#fff;">${g}</div>`;
+    }).join("");
+  }
+
   function renderSkinShop() {
     const grid = document.getElementById("skinGrid");
     if (!grid) return;
@@ -3551,10 +3635,19 @@
     SKINS.forEach(s => {
       const has = owned.includes(s.id);
       const eq = arrowSkin === s.id;
+      const prev = previewSkinId === s.id;
       const card = document.createElement("div");
-      card.className = "theme-card" + (eq ? " active" : "");
+      card.className = "theme-card" + (eq ? " active" : "") + (prev && !eq ? " previewing" : "");
       card.innerHTML = `<div class="theme-swatch" style="background:${s.swatch}; height:22px; border-radius:8px; margin-bottom:6px;"></div><div class="theme-name" style="font-size:12px; font-weight:800; margin-bottom:4px;">${s.name}</div><button type="button" class="shop-buy-btn" style="width:100%; height:26px; font-size:11px;">${eq ? "장착중" : (has ? "장착" : `${s.price}💎`)}</button>`;
-      card.querySelector("button").addEventListener("click", () => {
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("button")) return;
+        previewSkinId = s.id;
+        renderSkinShop();
+        renderShopPreview();
+        playClickSound(); buzz(8);
+      });
+      card.querySelector("button").addEventListener("click", (e) => {
+        e.stopPropagation();
         if (eq) return;
         if (!has) {
           if (gems < s.price) { showToast(`💎 보석이 부족해! (${s.price}💎 필요)`); return; }
@@ -3563,11 +3656,13 @@
           playClearSound(); buzz([15, 20]);
         }
         arrowSkin = s.id; lsSet("arrow_skin", arrowSkin);
-        renderSkinShop(); renderBoard();
+        previewSkinId = null;
+        renderSkinShop(); renderShopPreview(); renderBoard();
         showToast(`🏹 [${s.name}] 스킨 장착 완료!`);
       });
       grid.appendChild(card);
     });
+    renderShopPreview();
   }
   renderSkinShop();
 
@@ -3967,8 +4062,9 @@
     THEMES.forEach(th => {
       const owned = isThemeOwned(th.id);
       const equipped = activeTheme === th.id;
+      const prev = previewThemeId === th.id;
       const card = document.createElement("div");
-      card.className = "theme-card" + (equipped ? " active" : "");
+      card.className = "theme-card" + (equipped ? " active" : "") + (prev && !equipped ? " previewing" : "");
       card.innerHTML = `
         <div class="theme-swatch-row">
           ${th.colors.map(c => `<span class="theme-dot" style="background:${c}"></span>`).join("")}
@@ -3977,12 +4073,20 @@
         <button type="button" class="shop-buy-btn${equipped ? " equipped" : ""}">
           ${equipped ? "사용 중" : (owned ? "적용하기" : `${th.price}💎`)}
         </button>`;
-      card.querySelector("button").addEventListener("click", () => {
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("button")) return;
+        previewThemeId = th.id;
+        renderShop();
+        playClickSound(); buzz(8);
+      });
+      card.querySelector("button").addEventListener("click", (e) => {
+        e.stopPropagation();
         if (!bgmUnlocked) unlockAndPlayBgm();
         if (equipped) return;
         if (owned) {
           applyTheme(th.id);
           lsSet("arrow_theme", th.id);
+          previewThemeId = null;
           playClickSound(); buzz(10);
           renderShop();
           showToast(`${th.name} 적용!`);
@@ -3993,6 +4097,7 @@
           lsSet(`arrow_theme_owned_${th.id}`, "1");
           applyTheme(th.id);
           lsSet("arrow_theme", th.id);
+          previewThemeId = null;
           playBuySound(); buzz([15, 20, 15]);
           renderShop();
           showToast(`${th.name} 구매 & 적용!`);
@@ -4000,16 +4105,20 @@
       });
       themeGrid.appendChild(card);
     });
+    renderShopPreview();
   }
 
   document.getElementById("shopBtn").addEventListener("click", () => {
     if (!bgmUnlocked) unlockAndPlayBgm();
     playClickSound();
+    previewThemeId = null;
+    previewSkinId = null;
     renderShop();
+    renderSkinShop();
     shopModal.classList.add("open");
   });
-  document.getElementById("closeShopModal").addEventListener("click", () => shopModal.classList.remove("open"));
-  shopModal.addEventListener("click", (e) => { if (e.target === shopModal) shopModal.classList.remove("open"); });
+  document.getElementById("closeShopModal").addEventListener("click", () => { previewThemeId = null; previewSkinId = null; shopModal.classList.remove("open"); });
+  shopModal.addEventListener("click", (e) => { if (e.target === shopModal) { previewThemeId = null; previewSkinId = null; shopModal.classList.remove("open"); } });
 
   document.getElementById("buyHintPackBtn").addEventListener("click", () => {
     if (!bgmUnlocked) unlockAndPlayBgm();
