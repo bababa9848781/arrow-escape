@@ -3388,6 +3388,243 @@
     const m = AUG_CARDS_I18N[lang] && AUG_CARDS_I18N[lang][a.id];
     return m ? { name: m[0], desc: m[1] } : { name: a.name, desc: a.desc };
   }
+
+  const FULL_UI_I18N = {
+    en: {
+      shopTitle: "🛒 Shop", previewTitle: "👀 Live Preview", secThemes: "🎨 Themes", secSkins: "🏹 Arrow Skins", secItems: "⚡ Items",
+      hintPackT: "💡 Hint +3 Pack", hintPackS: "Refill +3 hints right now", heartPackT: "❤️ Heart +1 Heal", heartPackS: "Restore 1 lost heart",
+      secGems: "💎 Gem Packs (Coming Soon)", gemTag1: "Popular +10%", gemTag2: "Best +20%",
+      gemNote: "※ Preview only — no real payment occurs. In-app purchases will be added on store release.",
+      close: "Close",
+      pauseTitle: "⏸️ Paused", pauseSub: "Take a breath and jump back in!", resume: "▶️ Resume", stats: "📈 Stats", restart: "🔄 Restart", settings: "⚙️ Settings",
+      statsTitle: "📈 Profile & Achievements", achTitle: "🏆 Achievements & Titles",
+      questTitle: "🎁 Check-in & Daily Quests", checkinSec: "7-Day Check-in Streak", missionSec: "Today's Quests",
+      howtoTitle: "📖 How to Play & Tips", howtoSub: "Master it in 10 seconds!", howtoBtn: "Got it, let's play!",
+      h1t: "1. Tap clear arrows!", h1s: "If nothing blocks the arrow head, it escapes off the board.",
+      h2t: "2. Avoid blocked arrows", h2s: "Tapping a blocked arrow costs 1 heart, time & combo.",
+      h3t: "3. Chain clears for combos", h3s: "Build up to x5 combo score and clear floors for bonus gems!",
+      h4t: "4. Hints, Revive & Chat", h4s: "Use 💡Hints when stuck, revive for 20💎, and keep chat friendly.",
+      authTitle: "Sign In", authGuest: "👤 Play as Guest", authGoogle: "G Continue with Google", authLogout: "Sign Out",
+      authNote: "※ Google Sign-In is securely connected via Supabase Auth.",
+      boostBomb: "💣 Bomb", boostShuffle: "🔀 Shuffle", boostTime: "⏱️ +10s",
+      shapes: { classic: "Classic", diamond: "Diamond", cross: "Cross", donut: "Donut", heart: "Heart", star: "Star", hourglass: "Hourglass", castle: "Castle" },
+      equipped: "Equipped", equip: "Equip",
+      statLabels: ["Best Score", "Unlocked Maps", "Total Escapes", "Total Plays", "Max Combo", "Max Floor"],
+      themes: { classic: "Classic Cream", mint: "Mint Breeze", sunset: "Sunset Peach", neon: "Cyber Neon", royal: "Royal Gold" },
+      skins: { classic: "Classic", neon: "Neon Glow", royal: "Royal Gold", rainbow: "Rainbow" }
+    },
+    ja: {
+      shopTitle: "🛒 ショップ", previewTitle: "👀 リアルタイムプレビュー", secThemes: "🎨 背景テーマ", secSkins: "🏹 矢印スキン", secItems: "⚡ アイテム",
+      hintPackT: "💡 ヒント +3 パック", hintPackS: "今すぐヒントを3個チャージ", heartPackT: "❤️ ハート +1 回復", heartPackS: "失ったハートを1個回復",
+      secGems: "💎 ジェムチャージ（準備中）", gemTag1: "人気 +10%", gemTag2: "お得 +20%",
+      gemNote: "※ 実際の決済は発生しないプレビューです。アプリ公開時に課金連携予定です。",
+      close: "閉じる",
+      pauseTitle: "⏸️ 一時停止", pauseSub: "ちょっと休憩して続けよう！", resume: "▶️ 再開", stats: "📈 統計", restart: "🔄 リスタート", settings: "⚙️ 設定",
+      statsTitle: "📈 プロフィール & 実績", achTitle: "🏆 実績 & 称号ボーナス",
+      questTitle: "🎁 出席 & デイリーミッション", checkinSec: "7日連続出席チェック", missionSec: "今日のミッション",
+      howtoTitle: "📖 遊び方 & 注意点", howtoSub: "10秒でマスター！", howtoBtn: "OK、始めよう！",
+      h1t: "1. 前が空いた矢印をタップ！", h1s: "矢印の先に障害物がなければ盤外へ脱出します。",
+      h2t: "2. 塞がれた矢印に注意", h2s: "ハートが減り、無限モードでは時間減少＋コンボ初期化！",
+      h3t: "3. 連続脱出でコンボ爆発", h3s: "連続成功で最大5倍スコア！階クリアでボーナスジェム獲得。",
+      h4t: "4. ヒント・復活・マナー", h4s: "困ったら💡ヒント、20💎で復活可能！チャットは優しくね。",
+      authTitle: "アカウント連携", authGuest: "👤 ゲストで始める", authGoogle: "G Googleで続ける", authLogout: "ログアウト",
+      authNote: "※ GoogleログインはSupabase Authで安全に連携されます。",
+      boostBomb: "💣 ボム", boostShuffle: "🔀 シャッフル", boostTime: "⏱️ +10秒",
+      shapes: { classic: "クラシック", diamond: "ダイヤ", cross: "クロス", donut: "ドーナツ", heart: "ハート", star: "スター", hourglass: "砂時計", castle: "キャッスル" },
+      equipped: "装備中", equip: "装備",
+      statLabels: ["ハイスコア", "解放マップ", "累計脱出", "プレイ回数", "最大コンボ", "最高階"],
+      themes: { classic: "クラシック", mint: "ミント", sunset: "サンセット", neon: "ネオン", royal: "ロイヤルゴールド" },
+      skins: { classic: "クラシック", neon: "ネオン", royal: "ロイヤルゴールド", rainbow: "レインボー" }
+    },
+    zh: {
+      shopTitle: "🛒 商店", previewTitle: "👀 实时预览", secThemes: "🎨 背景主题", secSkins: "🏹 箭头皮肤", secItems: "⚡ 道具",
+      hintPackT: "💡 提示 +3 礼包", hintPackS: "立即补充3个提示", heartPackT: "❤️ 爱心 +1 恢复", heartPackS: "立即恢复1颗爱心",
+      secGems: "💎 宝石充值（即将推出）", gemTag1: "热门 +10%", gemTag2: "超值 +20%",
+      gemNote: "※ 当前为预览界面，不会产生真实扣款。正式上架时接入应用内购买。",
+      close: "关闭",
+      pauseTitle: "⏸️ 已暂停", pauseSub: "休息一下再继续挑战吧！", resume: "▶️ 继续", stats: "📈 统计", restart: "🔄 重新开始", settings: "⚙️ 设置",
+      statsTitle: "📈 个人资料 & 成就", achTitle: "🏆 成就 & 称号奖励",
+      questTitle: "🎁 签到 & 每日任务", checkinSec: "连续7天签到", missionSec: "今日任务",
+      howtoTitle: "📖 玩法说明 & 提示", howtoSub: "10秒轻松上手！", howtoBtn: "知道了，开始！",
+      h1t: "1. 点击前方畅通的箭头！", h1s: "箭头方向没有阻挡即可飞出棋盘。",
+      h2t: "2. 小心被挡住的箭头", h2s: "点错会扣1颗心，并减少时间与重置连击。",
+      h3t: "3. 连续消除触发连击", h3s: "最高5倍得分！突破楼层奖励宝石。",
+      h4t: "4. 提示 · 复活 · 文明聊天", h4s: "卡关点💡提示，20💎可复活！请文明发言。",
+      authTitle: "账号登录", authGuest: "👤 游客直接开始", authGoogle: "G 使用 Google 继续", authLogout: "退出登录",
+      authNote: "※ Google 登录通过 Supabase Auth 安全连接。",
+      boostBomb: "💣 炸弹", boostShuffle: "🔀 洗牌", boostTime: "⏱️ +10秒",
+      shapes: { classic: "经典", diamond: "菱形", cross: "十字", donut: "甜甜圈", heart: "爱心", star: "星形", hourglass: "沙漏", castle: "城堡" },
+      equipped: "已装备", equip: "装备",
+      statLabels: ["最高分", "解锁地图", "累计消除", "游玩次数", "最高连击", "最高层"],
+      themes: { classic: "经典奶油", mint: "薄荷微风", sunset: "落日桃粉", neon: "赛博霓虹", royal: "皇家金" },
+      skins: { classic: "经典", neon: "霓虹", royal: "皇家金", rainbow: "彩虹" }
+    },
+    es: {
+      shopTitle: "🛒 Tienda", previewTitle: "👀 Vista previa", secThemes: "🎨 Temas", secSkins: "🏹 Skins", secItems: "⚡ Objetos",
+      hintPackT: "💡 Pack +3 Pistas", hintPackS: "Recarga 3 pistas ahora", heartPackT: "❤️ +1 Corazón", heartPackS: "Recupera 1 corazón",
+      secGems: "💎 Gemas (Próximamente)", gemTag1: "Popular +10%", gemTag2: "Mejor +20%",
+      gemNote: "※ Solo vista previa — sin cobros reales.",
+      close: "Cerrar",
+      pauseTitle: "⏸️ Pausa", pauseSub: "¡Descansa un momento y sigue!", resume: "▶️ Continuar", stats: "📈 Stats", restart: "🔄 Reiniciar", settings: "⚙️ Ajustes",
+      statsTitle: "📈 Perfil y Logros", achTitle: "🏆 Logros y Títulos",
+      questTitle: "🎁 Registro y Misiones", checkinSec: "Racha de 7 días", missionSec: "Misiones de hoy",
+      howtoTitle: "📖 Cómo Jugar", howtoSub: "¡Domínalo en 10 segundos!", howtoBtn: "¡Entendido!",
+      h1t: "1. Toca flechas libres", h1s: "Si no hay obstáculos delante, escapa.",
+      h2t: "2. Evita flechas bloqueadas", h2s: "Pierdes 1 corazón, tiempo y combo.",
+      h3t: "3. Encadena combos", h3s: "¡Hasta x5 puntos y gemas por piso!",
+      h4t: "4. Pistas y Revivir", h4s: "Usa 💡Pistas o revive por 20💎.",
+      authTitle: "Iniciar Sesión", authGuest: "👤 Jugar como invitado", authGoogle: "G Continuar con Google", authLogout: "Cerrar sesión",
+      authNote: "※ Google conectado vía Supabase Auth.",
+      boostBomb: "💣 Bomba", boostShuffle: "🔀 Mezclar", boostTime: "⏱️ +10s",
+      shapes: { classic: "Clásico", diamond: "Diamante", cross: "Cruz", donut: "Dona", heart: "Corazón", star: "Estrella", hourglass: "Reloj", castle: "Castillo" },
+      equipped: "Equipado", equip: "Equipar",
+      statLabels: ["Récord", "Mapas", "Escapes", "Partidas", "Max Combo", "Max Piso"],
+      themes: { classic: "Crema", mint: "Menta", sunset: "Atardecer", neon: "Neón", royal: "Oro Real" },
+      skins: { classic: "Clásico", neon: "Neón", royal: "Oro Real", rainbow: "Arcoíris" }
+    },
+    fr: {
+      shopTitle: "🛒 Boutique", previewTitle: "👀 Aperçu direct", secThemes: "🎨 Thèmes", secSkins: "🏹 Skins", secItems: "⚡ Objets",
+      hintPackT: "💡 Pack +3 Indices", hintPackS: "Ajoute 3 indices tout de suite", heartPackT: "❤️ +1 Cœur", heartPackS: "Restaure 1 cœur",
+      secGems: "💎 Gemmes (Bientôt)", gemTag1: "Populaire +10%", gemTag2: "Top +20%",
+      gemNote: "※ Aperçu uniquement — aucun paiement réel.",
+      close: "Fermer",
+      pauseTitle: "⏸️ Pause", pauseSub: "Fais une pause puis reprends !", resume: "▶️ Reprendre", stats: "📈 Stats", restart: "🔄 Rejouer", settings: "⚙️ Réglages",
+      statsTitle: "📈 Profil & Succès", achTitle: "🏆 Succès & Titres",
+      questTitle: "🎁 Bonus & Quêtes", checkinSec: "Série de 7 jours", missionSec: "Quêtes du jour",
+      howtoTitle: "📖 Comment Jouer", howtoSub: "Prêt en 10 secondes !", howtoBtn: "Compris, jouer !",
+      h1t: "1. Touche les flèches libres", h1s: "Si la voie est libre, la flèche sort.",
+      h2t: "2. Évite les flèches bloquées", h2s: "Coûte 1 cœur, du temps et le combo.",
+      h3t: "3. Enchaîne les combos", h3s: "Score jusqu'à x5 et bonus de gemmes !",
+      h4t: "4. Indices & Revivre", h4s: "Utilise 💡Indices ou revis pour 20💎.",
+      authTitle: "Connexion", authGuest: "👤 Jouer en invité", authGoogle: "G Continuer avec Google", authLogout: "Déconnexion",
+      authNote: "※ Connexion Google sécurisée via Supabase Auth.",
+      boostBomb: "💣 Bombe", boostShuffle: "🔀 Mélanger", boostTime: "⏱️ +10s",
+      shapes: { classic: "Classique", diamond: "Diamant", cross: "Croix", donut: "Donut", heart: "Cœur", star: "Étoile", hourglass: "Sablier", castle: "Château" },
+      equipped: "Équipé", equip: "Équiper",
+      statLabels: ["Record", "Cartes", "Sorties", "Parties", "Max Combo", "Max Étage"],
+      themes: { classic: "Crème", mint: "Menthe", sunset: "Coucher", neon: "Néon", royal: "Or Royal" },
+      skins: { classic: "Classique", neon: "Néon", royal: "Or Royal", rainbow: "Arc-en-ciel" }
+    },
+    de: {
+      shopTitle: "🛒 Shop", previewTitle: "👀 Live-Vorschau", secThemes: "🎨 Themen", secSkins: "🏹 Skins", secItems: "⚡ Items",
+      hintPackT: "💡 +3 Hinweise", hintPackS: "Sofort 3 Hinweise aufladen", heartPackT: "❤️ +1 Herz", heartPackS: "1 Herz wiederherstellen",
+      secGems: "💎 Edelsteine (Bald)", gemTag1: "Beliebt +10%", gemTag2: "Bestwert +20%",
+      gemNote: "※ Nur Vorschau — keine echte Zahlung.",
+      close: "Schließen",
+      pauseTitle: "⏸️ Pause", pauseSub: "Kurz durchatmen und weiter!", resume: "▶️ Weiter", stats: "📈 Stats", restart: "🔄 Neustart", settings: "⚙️ Einstellungen",
+      statsTitle: "📈 Profil & Erfolge", achTitle: "🏆 Erfolge & Titel",
+      questTitle: "🎁 Check-in & Quests", checkinSec: "7-Tage-Serie", missionSec: "Heutige Quests",
+      howtoTitle: "📖 Spielanleitung", howtoSub: "In 10 Sekunden klar!", howtoBtn: "Los geht's!",
+      h1t: "1. Freie Pfeile tippen", h1s: "Wenn vorne frei ist, fliegt der Pfeil raus.",
+      h2t: "2. Blockierte meiden", h2s: "Kostet 1 Herz, Zeit und Kombo.",
+      h3t: "3. Kombos sammeln", h3s: "Bis zu x5 Punkte & Bonus-Edelsteine!",
+      h4t: "4. Hinweise & Wiederbeleben", h4s: "💡Hinweis nutzen oder für 20💎 weitermachen.",
+      authTitle: "Anmelden", authGuest: "👤 Als Gast spielen", authGoogle: "G Mit Google fortfahren", authLogout: "Abmelden",
+      authNote: "※ Sicher verbunden über Supabase Auth.",
+      boostBomb: "💣 Bombe", boostShuffle: "🔀 Mischen", boostTime: "⏱️ +10s",
+      shapes: { classic: "Klassik", diamond: "Diamant", cross: "Kreuz", donut: "Donut", heart: "Herz", star: "Stern", hourglass: "Sanduhr", castle: "Burg" },
+      equipped: "Aktiv", equip: "Ausrüsten",
+      statLabels: ["Rekord", "Karten", "Entfernt", "Spiele", "Max Kombo", "Max Ebene"],
+      themes: { classic: "Creme", mint: "Minze", sunset: "Sunset", neon: "Neon", royal: "Royal Gold" },
+      skins: { classic: "Klassik", neon: "Neon", royal: "Royal Gold", rainbow: "Regenbogen" }
+    },
+    pt: {
+      shopTitle: "🛒 Loja", previewTitle: "👀 Prévia ao vivo", secThemes: "🎨 Temas", secSkins: "🏹 Skins", secItems: "⚡ Itens",
+      hintPackT: "💡 Pacote +3 Dicas", hintPackS: "Recarregue 3 dicas agora", heartPackT: "❤️ +1 Coração", heartPackS: "Recupere 1 coração",
+      secGems: "💎 Gemas (Em breve)", gemTag1: "Popular +10%", gemTag2: "Melhor +20%",
+      gemNote: "※ Apenas prévia — sem cobrança real.",
+      close: "Fechar",
+      pauseTitle: "⏸️ Pausa", pauseSub: "Descanse e continue!", resume: "▶️ Continuar", stats: "📈 Stats", restart: "🔄 Reiniciar", settings: "⚙️ Ajustes",
+      statsTitle: "📈 Perfil e Conquistas", achTitle: "🏆 Conquistas e Títulos",
+      questTitle: "🎁 Check-in e Missões", checkinSec: "Sequência de 7 dias", missionSec: "Missões de hoje",
+      howtoTitle: "📖 Como Jogar", howtoSub: "Domine em 10 segundos!", howtoBtn: "Entendi, jogar!",
+      h1t: "1. Toque setas livres", h1s: "Se o caminho estiver livre, ela escapa.",
+      h2t: "2. Evite setas bloqueadas", h2s: "Custa 1 coração, tempo e combo.",
+      h3t: "3. Faça combos", h3s: "Até x5 pontos e gemas extras!",
+      h4t: "4. Dicas e Reviver", h4s: "Use 💡Dicas ou reviva por 20💎.",
+      authTitle: "Entrar", authGuest: "👤 Jogar como convidado", authGoogle: "G Continuar com Google", authLogout: "Sair",
+      authNote: "※ Login Google seguro via Supabase Auth.",
+      boostBomb: "💣 Bomba", boostShuffle: "🔀 Embaralhar", boostTime: "⏱️ +10s",
+      shapes: { classic: "Clássico", diamond: "Diamante", cross: "Cruz", donut: "Donut", heart: "Coração", star: "Estrela", hourglass: "Ampulheta", castle: "Castelo" },
+      equipped: "Equipado", equip: "Equipar",
+      statLabels: ["Recorde", "Mapas", "Saídas", "Partidas", "Max Combo", "Max Andar"],
+      themes: { classic: "Creme", mint: "Menta", sunset: "Pôr do sol", neon: "Neon", royal: "Ouro Real" },
+      skins: { classic: "Clássico", neon: "Neon", royal: "Ouro Real", rainbow: "Arco-íris" }
+    }
+  };
+  function fullUI() { return lang === "ko" ? null : (FULL_UI_I18N[lang] || FULL_UI_I18N.en); }
+  function applyFullModalI18n() {
+    const u = fullUI();
+    if (!u) return;
+    const setT = (sel, val) => { const el = document.querySelector(sel); if (el) el.textContent = val; };
+    setT("#shopModal .modal-title", u.shopTitle);
+    setT("#shopPreviewTitle", u.previewTitle);
+    const secs = document.querySelectorAll("#shopModal .shop-section-title");
+    if (secs[0]) secs[0].textContent = u.secThemes;
+    if (secs[1]) secs[1].textContent = u.secSkins;
+    if (secs[2]) secs[2].textContent = u.secItems;
+    if (secs[3]) secs[3].textContent = u.secGems;
+    const shopItems = document.querySelectorAll("#shopModal .shop-item");
+    if (shopItems[0]) { const t=shopItems[0].querySelector(".shop-item-title"), s=shopItems[0].querySelector(".shop-item-sub"); if(t) t.textContent=u.hintPackT; if(s) s.textContent=u.hintPackS; }
+    if (shopItems[1]) { const t=shopItems[1].querySelector(".shop-item-title"), s=shopItems[1].querySelector(".shop-item-sub"); if(t) t.textContent=u.heartPackT; if(s) s.textContent=u.heartPackS; }
+    const gtags = document.querySelectorAll("#shopModal .gem-pack-tag");
+    if (gtags[0]) gtags[0].textContent = u.gemTag1;
+    if (gtags[1]) gtags[1].textContent = u.gemTag2;
+    const shopPs = document.querySelectorAll("#shopModal .modal-card > p");
+    if (shopPs.length) shopPs[shopPs.length - 1].textContent = u.gemNote;
+    setT("#closeShopModal", u.close);
+    setT("#pauseModal .modal-title", u.pauseTitle);
+    setT("#pauseModal .modal-sub", u.pauseSub);
+    setT("#resumeBtn", u.resume);
+    setT("#pauseStatsBtn", u.stats);
+    setT("#pauseRestartBtn", u.restart);
+    setT("#pauseSettingsBtn", u.settings);
+    setT("#statsModal .modal-title", u.statsTitle);
+    setT("#statsModal .shop-section-title", u.achTitle);
+    setT("#closeStatsModal", u.close);
+    setT("#questModal .modal-title", u.questTitle);
+    const qsecs = document.querySelectorAll("#questModal .shop-section-title");
+    if (qsecs[0]) qsecs[0].textContent = u.checkinSec;
+    if (qsecs[1]) qsecs[1].textContent = u.missionSec;
+    setT("#closeQuestModal", u.close);
+    setT("#howtoModal .modal-title", u.howtoTitle);
+    setT("#howtoModal .modal-sub", u.howtoSub);
+    const hi = document.querySelectorAll("#howtoModal .shop-item");
+    [[u.h1t,u.h1s],[u.h2t,u.h2s],[u.h3t,u.h3s],[u.h4t,u.h4s]].forEach((pair,i)=>{
+      if(!hi[i]) return;
+      const t=hi[i].querySelector(".shop-item-title"), s=hi[i].querySelector(".shop-item-sub");
+      if(t) t.textContent=pair[0]; if(s) s.textContent=pair[1];
+    });
+    setT("#closeHowtoBtn", u.howtoBtn);
+    setT("#authModal .modal-title", u.authTitle);
+    setT("#loginGuestBtn", u.authGuest);
+    setT("#loginGoogleBtn", u.authGoogle);
+    setT("#logoutBtn", u.authLogout);
+    const authPs = document.querySelectorAll("#authModal .modal-card > p");
+    if (authPs.length > 1) authPs[authPs.length - 1].textContent = u.authNote;
+    const setBoost = (id, label, cost) => { const b = document.getElementById(id); if (b) b.innerHTML = `${label} <span class="booster-cost">${cost}</span>`; };
+    setBoost("boostBombBtn", u.boostBomb, "20💎");
+    setBoost("boostShuffleBtn", u.boostShuffle, "15💎");
+    setBoost("boostTimeBtn", u.boostTime, "15💎");
+    document.querySelectorAll("#mapShapeBar button[data-shape]").forEach(btn => {
+      const sh = btn.dataset.shape;
+      if (u.shapes[sh]) {
+        const icon = (btn.textContent.trim().split(" ")[0]) || "";
+        btn.textContent = `${icon} ${u.shapes[sh]}`;
+      }
+    });
+    if (typeof renderShop === "function") renderShop();
+    if (typeof renderSkinShop === "function") renderSkinShop();
+    if (typeof renderStatsModal === "function") renderStatsModal();
+    if (u.themes) document.querySelectorAll("#themeGrid .theme-name").forEach((el,i)=>{ const id = THEMES[i] && THEMES[i].id; if(id && u.themes[id]) el.textContent = u.themes[id]; });
+    if (u.skins) document.querySelectorAll("#skinGrid .theme-name").forEach((el,i)=>{ const id = SKINS[i] && SKINS[i].id; if(id && u.skins[id]) el.textContent = u.skins[id]; });
+    document.querySelectorAll("#themeGrid .theme-btn, #skinGrid .theme-btn").forEach(btn => {
+      const txt = btn.textContent.trim();
+      if (txt === "장착중") btn.textContent = u.equipped;
+      else if (txt === "장착") btn.textContent = u.equip;
+    });
+  }
+
   function applyExtraI18n() {
     const ui = augUI();
     const titleEl = document.querySelector("#augModal .modal-title");
@@ -3397,6 +3634,7 @@
     document.querySelectorAll(".gem-pack-price").forEach(el => { el.textContent = ui.gemComingSoon; });
     updateAugTimerUI();
     if (typeof renderShopPreview === "function") renderShopPreview();
+    if (typeof applyFullModalI18n === "function") applyFullModalI18n();
   }
 
   const augModal = document.getElementById("augModal");
