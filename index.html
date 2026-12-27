@@ -3145,7 +3145,7 @@
       lsSet("arrow_stat_escapes", (parseInt(lsGet("arrow_stat_escapes", "0"), 10) || 0) + 1);
       if (combo > (parseInt(lsGet("arrow_stat_maxcombo", "0"), 10) || 0)) lsSet("arrow_stat_maxcombo", combo);
       if (arrow.special === "gold") {
-        gems += 2; lsSet("arrow_gems", gems); updateGemUI();
+        gems += 1; lsSet("arrow_gems", gems); updateGemUI();
         if (mode === "endless") timeLeft = Math.min(timeMax, timeLeft + 18);
         showToast("✨ 황금 화살표! +2💎");
       }
@@ -3193,7 +3193,7 @@
     const bonus = 500 * floor;
     score += bonus; floor++;
     addMissionProgress("floors", 1);
-    gems += 5; lsSet("arrow_gems", gems); updateGemUI();
+    gems += 2; lsSet("arrow_gems", gems); updateGemUI();
     timeLeft = Math.min(timeMax, timeLeft + 34);
     hintsLeft = Math.min(5, hintsLeft + (floor % 3 === 0 ? 1 : 0));
     showToast(`${t("floorClear", { f: floor - 1, b: bonus })} · +5💎`);
@@ -3281,7 +3281,7 @@
     const prev = parseInt(lsGet(`arrow_stars_${currentStage}`, "0"), 10) || 0;
     let gemBonusText = "";
     if (prev === 0) {
-      gems += 3; lsSet("arrow_gems", gems); updateGemUI();
+      gems += 1; lsSet("arrow_gems", gems); updateGemUI();
       gemBonusText = " (+3💎)";
     }
     if (stars > prev) lsSet(`arrow_stars_${currentStage}`, stars);
@@ -3339,7 +3339,7 @@
       playClearSound(); buzz([20, 25, 20]);
       addMissionProgress("wins", 1);
       lsSet("arrow_stat_wins", (parseInt(lsGet("arrow_stat_wins", "0"), 10) || 0) + 1);
-      gems += 10; lsSet("arrow_gems", gems); updateGemUI();
+      gems += 4; lsSet("arrow_gems", gems); updateGemUI();
       resultTitle.textContent = "🏆 승리!";
       resultSub.textContent = `${vsFoeName.textContent}보다 먼저 탈출! 보상 +10💎`;
     } else {
@@ -3439,15 +3439,15 @@
   const pauseModal = document.getElementById("pauseModal");
   const statsModal = document.getElementById("statsModal");
   const ACHS = [
-    { id: "first_clear", title: "🌱 첫 탈출 성공", sub: "스테이지 1판 클리어", reward: 10, badge: "🌱 새싹 탈출러", check: s => s.clears >= 1 },
-    { id: "esc_30", title: "🏹 화살 수집가", sub: "누적 화살 30개 탈출", reward: 15, badge: "🏹 화살 탈출러", check: s => s.escapes >= 30 },
-    { id: "combo_5", title: "🔥 피버 입문", sub: "5콤보 달성", reward: 15, badge: "🔥 피버 러너", check: s => s.maxCombo >= 5 },
-    { id: "combo_10", title: "⚡ 콤보 마스터", sub: "10콤보 달성", reward: 25, badge: "⚡ 콤보 마스터", check: s => s.maxCombo >= 10 },
-    { id: "score_500", title: "🥉 500점 돌파", sub: "무한 랭킹 500점 달성", reward: 20, badge: "🥉 브론즈 에이스", check: s => s.best >= 500 },
-    { id: "score_1500", title: "🥇 1,500점 돌파", sub: "무한 랭킹 1,500점 달성", reward: 40, badge: "🥇 골드 에이스", check: s => s.best >= 1500 },
-    { id: "win_1", title: "⚔️ 첫 승리의 맛", sub: "1v1 대결 1승", reward: 20, badge: "⚔️ 결투가", check: s => s.wins >= 1 },
-    { id: "maps_4", title: "🗺️ 맵 탐험가", sub: "맵 4종 이상 해금", reward: 35, badge: "🗺️ 맵 탐험가", check: s => s.maps >= 4 },
-    { id: "maps_8", title: "👑 전설의 마스터", sub: "맵 8종 전체 해금", reward: 60, badge: "👑 전설의 마스터", check: s => s.maps >= 8 }
+    { id: "first_clear", title: "🌱 첫 탈출 성공", sub: "스테이지 1판 클리어", reward: 5, badge: "🌱 새싹 탈출러", check: s => s.clears >= 1 },
+    { id: "esc_30", title: "🏹 화살 수집가", sub: "누적 화살 30개 탈출", reward: 6, badge: "🏹 화살 탈출러", check: s => s.escapes >= 30 },
+    { id: "combo_5", title: "🔥 피버 입문", sub: "5콤보 달성", reward: 8, badge: "🔥 피버 러너", check: s => s.maxCombo >= 5 },
+    { id: "combo_10", title: "⚡ 콤보 마스터", sub: "10콤보 달성", reward: 12, badge: "⚡ 콤보 마스터", check: s => s.maxCombo >= 10 },
+    { id: "score_500", title: "🥉 500점 돌파", sub: "무한 랭킹 500점 달성", reward: 10, badge: "🥉 브론즈 에이스", check: s => s.best >= 500 },
+    { id: "score_1500", title: "🥇 1,500점 돌파", sub: "무한 랭킹 1,500점 달성", reward: 22, badge: "🥇 골드 에이스", check: s => s.best >= 1500 },
+    { id: "win_1", title: "⚔️ 첫 승리의 맛", sub: "1v1 대결 1승", reward: 10, badge: "⚔️ 결투가", check: s => s.wins >= 1 },
+    { id: "maps_4", title: "🗺️ 맵 탐험가", sub: "맵 4종 이상 해금", reward: 18, badge: "🗺️ 맵 탐험가", check: s => s.maps >= 4 },
+    { id: "maps_8", title: "👑 전설의 마스터", sub: "맵 8종 전체 해금", reward: 35, badge: "👑 전설의 마스터", check: s => s.maps >= 8 }
   ];
   function getStatsSnapshot() {
     return {
@@ -4041,8 +4041,8 @@
     { id: "royal", name: "로열 골드", price: 380, colors: ["#12172B", "#1B223D", "#D9B45A"] }
   ];
 
-  let gems = parseInt(lsGet("arrow_gems", "120"), 10);
-  if (Number.isNaN(gems)) gems = 120;
+  let gems = parseInt(lsGet("arrow_gems", "30"), 10);
+  if (Number.isNaN(gems)) gems = 30;
   let activeTheme = lsGet("arrow_theme", "classic");
 
   function isThemeOwned(id) {
@@ -4230,26 +4230,26 @@
     playClearSound(); spawnFloorConfetti();
     const k = `arrow_daily_done_${todayKey()}`;
     const already = lsGet(k, "0") === "1";
-    if (!already) { lsSet(k, "1"); gems += 15; lsSet("arrow_gems", gems); updateGemUI(); }
+    if (!already) { lsSet(k, "1"); gems += 5; lsSet("arrow_gems", gems); updateGemUI(); }
     resultStars.innerHTML = "";
     resultTitle.textContent = "📅 데일리 클리어!";
-    resultSub.textContent = already ? "오늘 이미 클리어했어! 내일 새 보드 열려." : "첫 클리어 보상 +15💎 지급!";
+    resultSub.textContent = already ? "오늘 이미 클리어했어! 내일 새 보드 열려." : "첫 클리어 보상 +5💎 지급!";
     modalNextBtn.style.display = "none";
     resultModal.classList.add("open");
   }
 
   // Daily Missions
   const MISSIONS = [
-    { key: "escapes", label: "화살표 20개 탈출", goal: 20, reward: 10 },
-    { key: "floors", label: "무한 모드 3층 돌파", goal: 3, reward: 15 },
-    { key: "wins", label: "1v1 AI 대결 1승", goal: 1, reward: 15 }
+    { key: "escapes", label: "화살표 20개 탈출", goal: 20, reward: 3 },
+    { key: "floors", label: "무한 모드 3층 돌파", goal: 3, reward: 5 },
+    { key: "wins", label: "1v1 AI 대결 1승", goal: 1, reward: 6 }
   ];
   function addMissionProgress(key, delta) {
     const sk = `arrow_m_${todayKey()}_${key}`;
     const cur = parseInt(lsGet(sk, "0"), 10) || 0;
     lsSet(sk, cur + delta);
   }
-  const CHECKIN_REWARDS = [10, 10, 15, 15, 20, 20, 30];
+  const CHECKIN_REWARDS = [2, 2, 3, 4, 5, 6, 12];
   const questModal = document.getElementById("questModal");
   function renderQuestModal() {
     const tk = todayKey();
