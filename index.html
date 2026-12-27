@@ -1820,6 +1820,10 @@
 <div class="modal-backdrop" id="augModal">
   <div class="modal-sheet" style="max-width:390px;">
     <h2 class="modal-title" style="font-size:21px; margin:0 0 4px;">✨ 증강체 선택</h2>
+    <div id="augTimerText" style="font-size:12px; font-weight:900; color:#F59E0B; margin-bottom:4px;">⏳ 30초 남음</div>
+    <div style="width:100%; height:6px; border-radius:999px; background:rgba(148,163,184,0.25); overflow:hidden; margin-bottom:8px;">
+      <div id="augTimerBar" style="width:100%; height:100%; background:linear-gradient(90deg,#F59E0B,#EF4444); transition:width 0.9s linear;"></div>
+    </div>
     <div id="augSub" style="font-size:12px; color:var(--ink-muted); margin-bottom:6px;">3장 중 1장을 골라 이번 판을 강화해 봐!</div>
     <div class="aug-grid" id="augGrid"></div>
     <button type="button" class="ctrl-btn" id="augRerollBtn" style="width:100%; height:40px; font-size:13px; font-weight:800;">🎲 리롤 (1회 남음)</button>
@@ -3354,34 +3358,66 @@
   let augScoreMult = 1, augBonusTime = 0, augBonusGem = 0, augShield = 0, augCount = 0;
   let augRerollLeft = 1;
   let augWasTimerActive = false;
+  let augPickTimerId = null;
+  let augPickSec = 30;
+  let augCurrentChoices = [];
   const augModal = document.getElementById("augModal");
   const augGrid = document.getElementById("augGrid");
   const augRerollBtn = document.getElementById("augRerollBtn");
+  const augTimerText = document.getElementById("augTimerText");
+  const augTimerBar = document.getElementById("augTimerBar");
+
+  function stopAugPickTimer() {
+    if (augPickTimerId) { clearInterval(augPickTimerId); augPickTimerId = null; }
+  }
+  function updateAugTimerUI() {
+    if (augTimerText) augTimerText.textContent = `⏳ ${augPickSec}초 남음`;
+    if (augTimerBar) augTimerBar.style.width = `${Math.max(0, Math.min(100, (augPickSec / 30) * 100))}%`;
+  }
+  function applyAugmentChoice(a, autoPicked = false) {
+    stopAugPickTimer();
+    a.apply();
+    augCount++;
+    playBuySound(); buzz([16, 22, 16]);
+    augModal.classList.remove("open");
+    if (augWasTimerActive && !gameOverShown && mode === "endless") {
+      timerActive = true; lastTick = performance.now();
+      if (!rafId) rafId = requestAnimationFrame(tickTimer);
+    }
+    updateHUD(false);
+    showToast(autoPicked ? `⏰ 시간 종료! ${a.icon} [${a.name}] 자동 선택` : `${a.icon} [${a.name}] 증강체 적용!`);
+  }
+  function startAugPickTimer() {
+    stopAugPickTimer();
+    augPickSec = 30;
+    updateAugTimerUI();
+    augPickTimerId = setInterval(() => {
+      if (!augModal || !augModal.classList.contains("open")) { stopAugPickTimer(); return; }
+      augPickSec = Math.max(0, augPickSec - 1);
+      updateAugTimerUI();
+      if (augPickSec <= 0) {
+        stopAugPickTimer();
+        const auto = augCurrentChoices[0] || AUGMENTS[0];
+        applyAugmentChoice(auto, true);
+      }
+    }, 1000);
+  }
 
   function pickThreeAugments() {
     const pool = [...AUGMENTS].sort(() => Math.random() - 0.5);
     return pool.slice(0, 3);
   }
   function renderAugCards() {
-    const choices = pickThreeAugments();
+    augCurrentChoices = pickThreeAugments();
     augGrid.innerHTML = "";
-    choices.forEach(a => {
+    augCurrentChoices.forEach(a => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `aug-card tier-${a.tier}`;
       btn.innerHTML = `<div class="aug-icon">${a.icon}</div><div style="flex:1; min-width:0;"><div class="aug-tier-tag">${a.tierLabel}</div><div class="aug-name">${a.name}</div><div class="aug-desc">${a.desc}</div></div>`;
       btn.addEventListener("click", () => {
         if (!bgmUnlocked) unlockAndPlayBgm();
-        a.apply();
-        augCount++;
-        playBuySound(); buzz([16, 22, 16]);
-        augModal.classList.remove("open");
-        if (augWasTimerActive && !gameOverShown && mode === "endless") {
-          timerActive = true; lastTick = performance.now();
-          if (!rafId) rafId = requestAnimationFrame(tickTimer);
-        }
-        updateHUD(false);
-        showToast(`${a.icon} [${a.name}] 증강체 적용!`);
+        applyAugmentChoice(a, false);
       });
       augGrid.appendChild(btn);
     });
@@ -3393,9 +3429,10 @@
     augWasTimerActive = timerActive;
     timerActive = false;
     augRerollLeft = 1;
-    document.getElementById("augSub").textContent = `${floor - 1}층 돌파! 3장 중 1장을 골라 이번 판을 강화해 봐! (현재 적용 ${augCount}개)`;
+    document.getElementById("augSub").textContent = `${floor - 1}층 돌파! 30초 안에 1장을 골라 봐! (현재 적용 ${augCount}개)`;
     renderAugCards();
     augModal.classList.add("open");
+    startAugPickTimer();
   }
   if (augRerollBtn) {
     augRerollBtn.addEventListener("click", () => {
@@ -3557,6 +3594,7 @@
     mode = "endless"; stopTimer(); stopBattle(); setDangerVisual(false, 100);
     gameOverShown = false; rankSavedThisRun = false; midRunBestShown = false;
     augScoreMult = 1; augBonusTime = 0; augBonusGem = 0; augShield = 0; augCount = 0; timeMax = 100;
+    stopAugPickTimer();
     if (augModal) augModal.classList.remove("open");
     floor = 1; score = 0; displayScore = 0; combo = 0; maxCombo = 0; hearts = 3; hintsLeft = 3;
     timeLeft = timeMax; timerStarted = false; hintedId = null; busyIds.clear();
