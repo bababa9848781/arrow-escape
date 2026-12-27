@@ -1869,21 +1869,21 @@
       <button type="button" class="shop-buy-btn" id="buyHeartBtn" style="padding:0 12px;">35💎</button>
     </div>
 
-    <div class="shop-section-title">💎 보석 충전 (테스트 UI)</div>
+    <div class="shop-section-title">💎 보석 충전 (준비 중)</div>
     <div class="gem-pack-grid">
-      <button type="button" class="gem-pack" data-gems="100">
+      <button type="button" class="gem-pack" data-gems="100" disabled style="opacity:0.55; cursor:not-allowed;">
         <span class="gem-pack-amt">100💎</span>
-        <span class="gem-pack-price">₩1,200</span>
+        <span class="gem-pack-price">준비 중</span>
       </button>
-      <button type="button" class="gem-pack popular" data-gems="550">
+      <button type="button" class="gem-pack popular" data-gems="550" disabled style="opacity:0.55; cursor:not-allowed;">
         <span class="gem-pack-tag">인기 +10%</span>
         <span class="gem-pack-amt">550💎</span>
-        <span class="gem-pack-price">₩5,500</span>
+        <span class="gem-pack-price">준비 중</span>
       </button>
-      <button type="button" class="gem-pack" data-gems="1200">
+      <button type="button" class="gem-pack" data-gems="1200" disabled style="opacity:0.55; cursor:not-allowed;">
         <span class="gem-pack-tag">최고 +20%</span>
         <span class="gem-pack-amt">1,200💎</span>
-        <span class="gem-pack-price">₩11,000</span>
+        <span class="gem-pack-price">준비 중</span>
       </button>
     </div>
     <p style="font-size:11px; color:var(--ink-muted); margin:8px 0 12px; line-height:1.4;">
@@ -4393,13 +4393,7 @@
 
   document.querySelectorAll(".gem-pack").forEach(btn => {
     btn.addEventListener("click", () => {
-      if (!bgmUnlocked) unlockAndPlayBgm();
-      const add = parseInt(btn.getAttribute("data-gems"), 10) || 0;
-      gems += add;
-      lsSet("arrow_gems", gems);
-      playBuySound(); buzz([12, 18, 12]);
-      updateGemUI();
-      showToast(`테스트 충전 +${add.toLocaleString()}💎`);
+      showToast("보석 결제는 준비 중이야! 플레이·미션·업적으로 모아 봐.");
     });
   });
 
