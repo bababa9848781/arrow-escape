@@ -2232,6 +2232,7 @@
       lang = next;
       lsSet("arrow_lang", lang);
       applyI18n();
+      if (typeof applyExtraI18n === "function") applyExtraI18n();
       syncTermsLangButtons();
       playClickSound(); buzz(8);
     });
@@ -2865,6 +2866,7 @@
         lang = item.code;
         lsSet("arrow_lang", lang);
         applyI18n();
+        if (typeof applyExtraI18n === "function") applyExtraI18n();
       });
       langGrid.appendChild(btn);
     });
@@ -3361,6 +3363,42 @@
   let augPickTimerId = null;
   let augPickSec = 30;
   let augCurrentChoices = [];
+
+  const AUG_UI_I18N = {
+    ko: { title: "✨ 증강체 선택", timer: s => `⏳ ${s}초 남음`, sub: (f, c) => `${f}층 돌파! 30초 안에 1장을 골라 봐! (현재 적용 ${c}개)`, reroll: n => n > 0 ? `🎲 리롤 (${n}회 남음)` : "리롤 소진", autoToast: (i, n) => `⏰ 시간 종료! ${i} [${n}] 자동 선택`, pickToast: (i, n) => `${i} [${n}] 증강체 적용!`, previewBadgeOn: "미리보기 중", previewBadgeCur: "현재 장착", previewHint: "카드를 누르면 사기 전에 미리볼 수 있어!", gemComingSoon: "준비 중", gemToast: "보석 결제는 준비 중이야! 플레이·미션·업적으로 모아 봐." },
+    en: { title: "✨ Choose an Augment", timer: s => `⏳ ${s}s left`, sub: (f, c) => `Floor ${f} cleared! Pick 1 card within 30s! (${c} active)`, reroll: n => n > 0 ? `🎲 Reroll (${n} left)` : "No rerolls left", autoToast: (i, n) => `⏰ Time's up! Auto-picked ${i} [${n}]`, pickToast: (i, n) => `${i} [${n}] applied!`, previewBadgeOn: "Previewing", previewBadgeCur: "Equipped", previewHint: "Tap a card to preview before buying!", gemComingSoon: "Coming Soon", gemToast: "Gem purchases are coming soon! Earn gems by playing." },
+    ja: { title: "✨ オーグメント選択", timer: s => `⏳ 残り ${s}秒`, sub: (f, c) => `${f}階突破！30秒以内に1枚選ぼう！（適用中 ${c}個）`, reroll: n => n > 0 ? `🎲 リロール（残り${n}回）` : "リロール終了", autoToast: (i, n) => `⏰ 時間切れ！${i} [${n}] を自動選択`, pickToast: (i, n) => `${i} [${n}] 適用！`, previewBadgeOn: "プレビュー中", previewBadgeCur: "装備中", previewHint: "カードをタップして購入前にプレビュー！", gemComingSoon: "準備中", gemToast: "ジェム購入は準備中です！プレイして集めよう。" },
+    zh: { title: "✨ 选择强化符文", timer: s => `⏳ 剩余 ${s}秒`, sub: (f, c) => `突破第 ${f} 层！30秒内选1张！（已激活 ${c} 个）`, reroll: n => n > 0 ? `🎲 刷新（剩余${n}次）` : "刷新已用完", autoToast: (i, n) => `⏰ 时间到！自动选择 ${i} [${n}]`, pickToast: (i, n) => `${i} [${n}] 已生效！`, previewBadgeOn: "预览中", previewBadgeCur: "当前装备", previewHint: "点击卡片即可在购买前预览！", gemComingSoon: "即将推出", gemToast: "宝石充值即将推出！游玩即可获取。" },
+    es: { title: "✨ Elige un Aumento", timer: s => `⏳ ${s}s restantes`, sub: (f, c) => `¡Piso ${f} superado! Elige 1 carta en 30s (${c} activos)`, reroll: n => n > 0 ? `🎲 Renovar (${n} restante)` : "Sin renovaciones", autoToast: (i, n) => `⏰ ¡Tiempo! Elegido ${i} [${n}]`, pickToast: (i, n) => `¡${i} [${n}] aplicado!`, previewBadgeOn: "Vista previa", previewBadgeCur: "Equipado", previewHint: "¡Toca una tarjeta para previsualizar!", gemComingSoon: "Próximamente", gemToast: "¡Las compras llegarán pronto! Gana gemas jugando." },
+    fr: { title: "✨ Choisir un Bonus", timer: s => `⏳ ${s}s restantes`, sub: (f, c) => `Étage ${f} réussi ! Choisis 1 carte en 30s (${c} actifs)`, reroll: n => n > 0 ? `🎲 Relancer (${n} restante)` : "Plus de relance", autoToast: (i, n) => `⏰ Temps écoulé ! ${i} [${n}] choisi`, pickToast: (i, n) => `${i} [${n}] activé !`, previewBadgeOn: "Aperçu", previewBadgeCur: "Équipé", previewHint: "Touche une carte pour prévisualiser !", gemComingSoon: "Bientôt", gemToast: "Achats bientôt disponibles ! Gagne des gemmes en jouant." },
+    de: { title: "✨ Augment wählen", timer: s => `⏳ noch ${s}s`, sub: (f, c) => `Ebene ${f} geschafft! Wähle 1 Karte in 30s (${c} aktiv)`, reroll: n => n > 0 ? `🎲 Neu würfeln (${n} übrig)` : "Keine Versuche mehr", autoToast: (i, n) => `⏰ Zeit um! ${i} [${n}] gewählt`, pickToast: (i, n) => `${i} [${n}] aktiv!`, previewBadgeOn: "Vorschau", previewBadgeCur: "Aktiv", previewHint: "Karte antippen für Live-Vorschau!", gemComingSoon: "Bald verfügbar", gemToast: "Käufe folgen bald! Sammle Edelsteine im Spiel." },
+    pt: { title: "✨ Escolha um Aprimoramento", timer: s => `⏳ ${s}s restantes`, sub: (f, c) => `Andar ${f} vencido! Escolha 1 carta em 30s (${c} ativos)`, reroll: n => n > 0 ? `🎲 Rolar (${n} restante)` : "Sem re-rolagem", autoToast: (i, n) => `⏰ Tempo! ${i} [${n}] selecionado`, pickToast: (i, n) => `${i} [${n}] aplicado!`, previewBadgeOn: "Prévia", previewBadgeCur: "Equipado", previewHint: "Toque no card para visualizar antes!", gemComingSoon: "Em breve", gemToast: "Compras em breve! Ganhe gemas jogando." }
+  };
+  const AUG_CARDS_I18N = {
+    en: { time_plus: ["Time Extend", "Max time +15s & instant +20s"], hint_pack: ["Hint Supply", "Instantly get +2 hints"], quick_heal: ["Quick Repair", "Restore +1 heart & +10s"], score_25: ["Score Boost", "All score +25% this run (stacks)"], floor_time: ["Turbo Clock", "+12s bonus time per floor (stacks)"], gem_luck: ["Lucky Mine", "+3 gems now & +1 gem/floor (stacks)"], boom_3: ["Blast Touch", "Clear up to 3 arrows & +120 pts"], gold_rush: ["Gold Rush", "Score +50% & instant +180 pts"], shield_1: ["Iron Shield", "Block 1 mistake completely (+1 shield)"] },
+    ja: { time_plus: ["時間延長", "最大時間+15秒＆即+20秒"], hint_pack: ["ヒント補給", "今すぐヒント+2個"], quick_heal: ["応急修理", "ハート+1回復＆+10秒"], score_25: ["スコア強化", "今回のスコア+25%（重複可）"], floor_time: ["加速時計", "階クリア毎に+12秒（重複可）"], gem_luck: ["鉱山の幸運", "即+3💎＆階クリア+1💎（重複可）"], boom_3: ["破壊の手", "矢印を最大3個即消去＆+120点"], gold_rush: ["ゴールドラッシュ", "スコア+50%＆即+180点"], shield_1: ["鉄壁の守り", "ミスを1回完全に防ぐシールド+1"] },
+    zh: { time_plus: ["时间延长", "上限+15秒并立即+20秒"], hint_pack: ["提示补给", "立即获得+2个提示"], quick_heal: ["紧急修复", "恢复+1颗心并+10秒"], score_25: ["分数增幅", "本局所有分数+25%（可叠加）"], floor_time: ["加速时钟", "每通关一层额外+12秒（可叠加）"], gem_luck: ["矿山幸运", "立即+3💎且每层+1💎（可叠加）"], boom_3: ["破坏之手", "立即消除最多3个箭头并+120分"], gold_rush: ["黄金冲刺", "分数+50%并立即+180分"], shield_1: ["铁壁守护", "获得1层护盾抵挡1次失误"] },
+    es: { time_plus: ["Tiempo Extra", "Máx +15s y +20s al instante"], hint_pack: ["Pistas Extra", "Obtén +2 pistas al instante"], quick_heal: ["Reparación", "Recupera +1 corazón y +10s"], score_25: ["Bono Puntos", "+25% puntos esta partida (acumula)"], floor_time: ["Reloj Turbo", "+12s extra por piso (acumula)"], gem_luck: ["Mina Feliz", "+3💎 ahora y +1💎/piso (acumula)"], boom_3: ["Toque Explosivo", "Elimina hasta 3 flechas y +120 pts"], gold_rush: ["Fiebre de Oro", "+50% puntos y +180 pts ahora"], shield_1: ["Escudo Férreo", "Bloquea 1 error (+1 escudo)"] },
+    fr: { time_plus: ["Temps Plus", "Max +15s & +20s immédiat"], hint_pack: ["Pack Indices", "+2 indices immédiats"], quick_heal: ["Soin Rapide", "+1 cœur & +10s"], score_25: ["Boost Score", "Score +25% (cumulable)"], floor_time: ["Horloge Turbo", "+12s par étage (cumulable)"], gem_luck: ["Mine Chance", "+3💎 & +1💎/étage (cumulable)"], boom_3: ["Main Explosive", "Supprime 3 flèches & +120 pts"], gold_rush: ["Ruée vers l'Or", "Score +50% & +180 pts"], shield_1: ["Bouclier Fer", "Bloque 1 erreur (+1 bouclier)"] },
+    de: { time_plus: ["Zeitbonus", "Max +15s & sofort +20s"], hint_pack: ["Hinweis-Pack", "Sofort +2 Hinweise"], quick_heal: ["Schnellheilung", "+1 Herz & +10s"], score_25: ["Punkte-Boost", "+25% Punkte (stapelbar)"], floor_time: ["Turbo-Uhr", "+12s pro Ebene (stapelbar)"], gem_luck: ["Minenglück", "+3💎 & +1💎/Ebene (stapelbar)"], boom_3: ["Sprenggriff", "Entfernt 3 Pfeile & +120 Pkt"], gold_rush: ["Goldrausch", "+50% Punkte & +180 Pkt"], shield_1: ["Eisenschild", "Blockt 1 Fehler (+1 Schild)"] },
+    pt: { time_plus: ["Tempo Extra", "Máx +15s e +20s agora"], hint_pack: ["Pacote Dicas", "+2 dicas instantâneas"], quick_heal: ["Reparo Rápido", "+1 coração e +10s"], score_25: ["Bônus Pontos", "+25% pontos (acumula)"], floor_time: ["Relógio Turbo", "+12s por andar (acumula)"], gem_luck: ["Mina Sorte", "+3💎 agora e +1💎/andar"], boom_3: ["Toque Bomba", "Remove até 3 setas & +120 pts"], gold_rush: ["Corrida Ouro", "+50% pontos & +180 pts"], shield_1: ["Escudo Ferro", "Bloqueia 1 erro (+1 escudo)"] }
+  };
+  function augUI() { return AUG_UI_I18N[lang] || AUG_UI_I18N.en; }
+  function augCardText(a) {
+    const m = AUG_CARDS_I18N[lang] && AUG_CARDS_I18N[lang][a.id];
+    return m ? { name: m[0], desc: m[1] } : { name: a.name, desc: a.desc };
+  }
+  function applyExtraI18n() {
+    const ui = augUI();
+    const titleEl = document.querySelector("#augModal .modal-title");
+    if (titleEl) titleEl.textContent = ui.title;
+    const hintEl = document.querySelector(".shop-preview-hint");
+    if (hintEl) hintEl.textContent = ui.previewHint;
+    document.querySelectorAll(".gem-pack-price").forEach(el => { el.textContent = ui.gemComingSoon; });
+    updateAugTimerUI();
+    if (typeof renderShopPreview === "function") renderShopPreview();
+  }
+
   const augModal = document.getElementById("augModal");
   const augGrid = document.getElementById("augGrid");
   const augRerollBtn = document.getElementById("augRerollBtn");
@@ -3371,7 +3409,7 @@
     if (augPickTimerId) { clearInterval(augPickTimerId); augPickTimerId = null; }
   }
   function updateAugTimerUI() {
-    if (augTimerText) augTimerText.textContent = `⏳ ${augPickSec}초 남음`;
+    if (augTimerText) augTimerText.textContent = augUI().timer(augPickSec);
     if (augTimerBar) augTimerBar.style.width = `${Math.max(0, Math.min(100, (augPickSec / 30) * 100))}%`;
   }
   function applyAugmentChoice(a, autoPicked = false) {
@@ -3385,7 +3423,8 @@
       if (!rafId) rafId = requestAnimationFrame(tickTimer);
     }
     updateHUD(false);
-    showToast(autoPicked ? `⏰ 시간 종료! ${a.icon} [${a.name}] 자동 선택` : `${a.icon} [${a.name}] 증강체 적용!`);
+    const tx = augCardText(a);
+    showToast(autoPicked ? augUI().autoToast(a.icon, tx.name) : augUI().pickToast(a.icon, tx.name));
   }
   function startAugPickTimer() {
     stopAugPickTimer();
@@ -3411,10 +3450,11 @@
     augCurrentChoices = pickThreeAugments();
     augGrid.innerHTML = "";
     augCurrentChoices.forEach(a => {
+      const tx = augCardText(a);
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `aug-card tier-${a.tier}`;
-      btn.innerHTML = `<div class="aug-icon">${a.icon}</div><div style="flex:1; min-width:0;"><div class="aug-tier-tag">${a.tierLabel}</div><div class="aug-name">${a.name}</div><div class="aug-desc">${a.desc}</div></div>`;
+      btn.innerHTML = `<div class="aug-icon">${a.icon}</div><div style="flex:1; min-width:0;"><div class="aug-tier-tag">${a.tierLabel.split(" · ")[0]}</div><div class="aug-name">${tx.name}</div><div class="aug-desc">${tx.desc}</div></div>`;
       btn.addEventListener("click", () => {
         if (!bgmUnlocked) unlockAndPlayBgm();
         applyAugmentChoice(a, false);
@@ -3422,14 +3462,15 @@
       augGrid.appendChild(btn);
     });
     augRerollBtn.disabled = augRerollLeft <= 0;
-    augRerollBtn.textContent = augRerollLeft > 0 ? `🎲 리롤 (${augRerollLeft}회 남음)` : "리롤 소진";
+    augRerollBtn.textContent = augUI().reroll(augRerollLeft);
   }
   function openAugmentModal() {
     if (gameOverShown || mode !== "endless" || !augModal) return;
     augWasTimerActive = timerActive;
     timerActive = false;
     augRerollLeft = 1;
-    document.getElementById("augSub").textContent = `${floor - 1}층 돌파! 30초 안에 1장을 골라 봐! (현재 적용 ${augCount}개)`;
+    applyExtraI18n();
+    document.getElementById("augSub").textContent = augUI().sub(floor - 1, augCount);
     renderAugCards();
     augModal.classList.add("open");
     startAugPickTimer();
@@ -3868,7 +3909,7 @@
     board.style.background = th.colors[1];
     title.textContent = `👀 ${th.name} · ${sk.name}`;
     const changed = (thId !== curTh) || (skId !== curSk);
-    badge.textContent = changed ? "미리보기 중" : "현재 장착";
+    badge.textContent = changed ? augUI().previewBadgeOn : augUI().previewBadgeCur;
     const defaultColors = ["#24B3A2", "#E65C4F", "#3B82F6", "#F59E0B"];
     const glyphs = ["→", "↑", "←", "↓"];
     const pal = (sk.colors && sk.colors.length) ? sk.colors : defaultColors;
@@ -4393,7 +4434,7 @@
 
   document.querySelectorAll(".gem-pack").forEach(btn => {
     btn.addEventListener("click", () => {
-      showToast("보석 결제는 준비 중이야! 플레이·미션·업적으로 모아 봐.");
+      showToast(augUI().gemToast);
     });
   });
 
@@ -4579,6 +4620,7 @@
   // Init
   applyTheme(activeTheme);
   applyI18n();
+  applyExtraI18n();
   syncTermsLangButtons();
   updateGemUI();
   renderSkinShop();
